@@ -27,6 +27,14 @@ Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TE
 - **Mantener la atribución** a OpenStreetMap (ODbL), IGN y los ayuntamientos.
 - Los valores que vienen de ficheros se pintan con `textContent`, nunca como HTML.
 
+## Interfaz
+
+- En móvil: cabecera, mapa y ficha apilados. Desde 760 px (o con el móvil en horizontal), panel a la izquierda y mapa a toda la altura. Nada tapa el mapa salvo la leyenda y el zoom, así que `fit()` y `go()` no compensan paneles.
+- Color con sentido: rojo, ámbar y verde solo para la fase; azules, naranja y rojo para el tráfico. Los controles son neutros (`--field`, `--press`), sin bordes; lo que flota sobre el mapa lleva `--lift`.
+- `luz()` dibuja la cabeza del semáforo (dos focos para peatones) y su ciclo; `fila()`, las listas; `ico()`, los iconos del `<svg>` del principio. Averiado, sin conexión y semáforo usan el mismo símbolo en el mapa, la leyenda y el pie.
+- El mapa base es siempre blanco o casi negro, también en España: `base()` pasa las teselas a gris y en oscuro las invierte, con modos de mezcla y no con `ctx.filter`, que no va en todos los Safari.
+- Al abrir una ficha desde una lista el foco va a su título (`foco()`), y al cerrarla, al mapa. Controles de 44 px como mínimo.
+
 ## Cómo funciona
 
 - Proyección Mercator escalada para que una unidad sea un metro en Madrid; `z` son píxeles por metro. `px(lon)` y `py(lat)` convierten.
@@ -36,6 +44,7 @@ Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TE
 - `DUDOSA` en `web/espana.html`: inventarios con licencia sin confirmar; la ficha lo avisa. Quita uno solo si se confirma su licencia, y actualiza también el README.
 - `trazado` en los CSV: enteros en grados × 1e5, longitud y latitud alternas; el primer par es absoluto y el resto, diferencias.
 - Tráfico (Madrid): `tramos()` asigna cada medidor de `pm.xml` a la calle más cercana (20 m como máximo) y colorea hasta 150 m a cada lado; de ahí a 1 km, si no hay otro medidor antes, el color es estimado (`est`, más apagado) y pasa a las líneas de la misma calle que siguen de frente (`sigue()`). Colores `--t0` a `--t3`: dos azules (fluido, lento), naranja (retenciones) y rojo (congestión). Lo que no se mide lleva el azul tenue de `--road` y la leyenda lo llama «Sin medidor»: no debe confundirse con fluido. La leyenda (`#ley`) empieza plegada por debajo de 760 px. El mapa base de Madrid es siempre el viario propio, en blanco o casi negro, con los rótulos por encima del tráfico. Si la línea tiene medidores de los dos sentidos («N-S», «E-O» en el nombre), dibuja dos, cada una a la derecha de su marcha; si no, una. No cuentan los de carril bus ni los que el Ayuntamiento marca con `<error>S</error>`. Los puntos de los semáforos son neutros y la fase simulada solo sale en la ficha del cruce. `window.semaforos` existe para las pruebas.
+- Madrid enseña a la vez los cruces oficiales y todos los semáforos y pasos de OpenStreetMap (`puntos-madrid.csv`: la fila de Madrid de `puntos.csv`; no está en git, la saca `puntos_madrid()` en `servidor.py`, también para Pages). `puntos()` asigna cada uno al cruce oficial más cercano (60 m como máximo): tocarlo abre ese cruce o, si no hay, una ficha sin ciclo. De cerca (`juntos()`) el punto del cruce desaparece si ya se ven los suyos. No agrupar los puntos en ninguno de los dos mapas: se quieren ver todos.
 - `puntos.csv`: una fila por municipio. `clase`: a/b semáforo, c/d paso de peatones; la segunda letra de cada pareja es el otro sentido. `fase`: un carácter por punto, código − 35 = desfase en segundos. Los puntos a menos de 30 m comparten desfase.
 - `viario.csv`, `clase`: 0 autovía, 1 su enlace, 2 principal, 3 secundaria, 4 terciaria, 5 resto. Solo calles para vehículos, noviembre de 2025. España la pide como `viario-madrid.csv`; el servidor sirve el mismo fichero.
 - Simulación de Madrid: ciclo de 70, 90 o 120 s según la hora; `cargas()` busca por nombre los medidores de cada calle del cruce (250 m como máximo) y `plan()` reparte el verde según intensidad / saturación, o usa un reparto fijo si no los hay (ver `docs/superpowers/specs/2026-12-23-fase-estimada-design.md`); con onda verde a 50 km/h en la calle principal. España: ciclo fijo de 90 s.
@@ -66,7 +75,7 @@ El `codigo` de los XML es distrito × 1000 + número y **no** coincide con el `i
 
 ## Artefactos de claude.ai (privados de su dueño)
 
-- Madrid: https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA — `index.html`, `cruces.csv`, `viario.csv`
+- Madrid: https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA — `index.html`, `cruces.csv`, `puntos-madrid.csv`, `viario.csv`
 - España: https://claude.ai/artifact/Xd8eya3pU1SvirJ6NzedJp — `espana.html` como `index.html`, `viario.csv` como `viario-madrid.csv`, y `municipios.csv`, `puntos.csv`, `limites.csv`, `oficial.csv`
 
 Los cambios locales no llegan a los artefactos solos. Allí no se pueden cargar teselas ni datos de otros sitios.

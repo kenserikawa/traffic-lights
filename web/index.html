@@ -1,78 +1,121 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Semáforos de Madrid</title>
 <meta name="claude:search" content="Mapa interactivo de los 2.512 cruces con semáforo de Madrid, con los datos municipales de noviembre de 2026. Se busca por calle, se filtra por distrito y se toca un cruce para ver su ciclo rojo, ámbar y verde simulado. Con los ficheros municipales muestra el tráfico real sobre las calles, las averías y los cruces sin conexión. Dibujado sobre el callejero real de OpenStreetMap, en claro u oscuro.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#fff,#0e100f);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#d3e2f4,#1a3150);--edge:light-dark(#c3d5ea,#12223a);--fast:light-dark(#c8daf0,#1d385b);--t0:light-dark(#86b4ea,#2a63ad);--t1:light-dark(#3f86dc,#5cabf2);--t2:light-dark(#f28a14,#ff9c38);--t3:light-dark(#d6221a,#ff4a3d);--e0:color-mix(in srgb,var(--t0) 60%,var(--road));--e1:color-mix(in srgb,var(--t1) 60%,var(--road));--e2:color-mix(in srgb,var(--t2) 60%,var(--road));--e3:color-mix(in srgb,var(--t3) 60%,var(--road));--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--off:light-dark(#191b1a,#fff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#fff,#0e100f);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#d3e2f4,#1a3150);--edge:light-dark(#c3d5ea,#12223a);--fast:light-dark(#c8daf0,#1d385b);--t0:light-dark(#86b4ea,#2a63ad);--t1:light-dark(#3f86dc,#5cabf2);--t2:light-dark(#f28a14,#ff9c38);--t3:light-dark(#d6221a,#ff4a3d);--e0:color-mix(in srgb,var(--t0) 60%,var(--road));--e1:color-mix(in srgb,var(--t1) 60%,var(--road));--e2:color-mix(in srgb,var(--t2) 60%,var(--road));--e3:color-mix(in srgb,var(--t3) 60%,var(--road));--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--off:light-dark(#191b1a,#fff);--field:light-dark(#eff1ee,#2a2d2b);--press:light-dark(#e2e5e0,#363a37);--hair:light-dark(#191b1a1f,#ffffff1f);--lift:0 0 0 1px light-dark(#191b1a14,#ffffff24),0 2px 8px light-dark(#191b1a24,#0008);--rad:8px;--caja:#111312;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px}
-button{cursor:pointer;font-weight:600}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button,input,select{font:inherit;color:inherit;background:var(--field);border:0;border-radius:var(--rad);min-height:44px;padding:6px 12px}
+button{cursor:pointer;font-weight:600;transition:background-color .12s;touch-action:manipulation}
+button:active{background:var(--press)}
+@media(hover:hover){button:hover,select:hover{background:var(--press)}}
+input::placeholder{color:var(--soft);opacity:1}
+h1,h2,p{text-wrap:pretty}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* selector propio: la flecha sale de una máscara para que siga el color del tema */
+.sel{position:relative;display:block}.sel select{appearance:none;width:100%;padding-right:34px;text-overflow:ellipsis;cursor:pointer;font-weight:600}
+.sel::after,summary::after{content:"";width:18px;height:18px;background:currentColor;mask:var(--chev) center/contain no-repeat;flex:none;pointer-events:none}
+.sel::after{position:absolute;right:10px;top:calc(50% - 9px)}
+summary{list-style:none;cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;border-radius:var(--rad)}
+summary::-webkit-details-marker{display:none}summary::after{margin-left:auto;transition:transform .15s}details[open]>summary::after{transform:rotate(180deg)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}canvas:focus-visible{outline-offset:-3px}h2:focus{outline:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{padding:12px 16px;display:grid;gap:10px;border-bottom:1px solid var(--line);z-index:3;background:var(--bg)}
-h1{font-size:22px;line-height:1.1;font-weight:800;margin:0}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9.5em);gap:8px;position:relative}
-.tools input{width:100%}
-#hits{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px;max-height:46vh;overflow:auto;box-shadow:0 8px 24px #0003}
-#hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}
-#hits p{margin:0;padding:12px}
-@media(min-width:760px){header{grid-template-columns:auto minmax(0,560px);justify-content:space-between;align-items:center}h1{font-size:26px}}
+header{padding:max(8px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));z-index:3;background:var(--bg);box-shadow:0 1px var(--hair)}
+.tit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:18px;line-height:1.2;font-weight:800;margin:0;flex:none}
+.tit .sel{min-width:0}.tit select{background:none;padding-left:8px;text-align:right}.tit .sel::after{right:8px}
+.tools{position:relative;margin-top:4px}
+.tools>.ic{position:absolute;left:12px;top:12px;color:var(--soft);pointer-events:none}
+.tools input{width:100%;padding-left:42px;appearance:none}
+#hits{position:absolute;top:100%;left:0;right:0;margin-top:6px;padding:4px;background:var(--bg);border-radius:var(--rad);max-height:46vh;overflow:auto;box-shadow:var(--lift),0 12px 32px #0003;overscroll-behavior:contain}
+#hits p{margin:0;padding:12px 10px;color:var(--soft);font-size:14px}
+/* filas de lista: nombre a la izquierda, dato a la derecha */
+.fila{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;text-align:left;background:none;font-weight:600;padding:11px 10px;line-height:1.35}
+.fila span{color:var(--soft);font-weight:400;font-size:14px;flex:none;max-width:45%;text-align:right;font-variant-numeric:tabular-nums}
+#hits .fila:focus-visible{outline-offset:-3px}
 </style>
-<header><h1>Semáforos de Madrid</h1>
-<div class="tools"><input id="q" type="search" placeholder="Busca una calle" aria-label="Busca una calle" autocomplete="off">
-<select id="dis" aria-label="Distrito"><option value="0">Todo Madrid</option></select><div id="hits" hidden></div></div></header>
+<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-ave" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke-width="3.5"/></symbol><symbol id="i-com" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-width="3.5"/></symbol><symbol id="i-tra" viewBox="0 0 24 24"><path d="M3 12h18" stroke-width="5"/></symbol><symbol id="i-sem" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol></svg>
+<header><div class="tit"><h1>Semáforos de Madrid</h1><span class="sel"><select id="dis" aria-label="Distrito"><option value="0">Todo Madrid</option></select></span></div>
+<div class="tools"><svg class="ic" aria-hidden="true"><use href="#i-lupa"/></svg><input id="q" type="search" placeholder="Busca una calle" aria-label="Busca una calle" autocomplete="off" enterkeyhint="search"><div id="hits" hidden></div></div></header>
 <style>
 main{position:relative;background:var(--map);overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px;line-height:1}
-#ley{position:absolute;left:12px;top:12px;max-width:calc(100% - 84px);background:var(--bg);border:1px solid var(--line);border-radius:6px;margin:0;font-size:13px;line-height:1.3}
-#ley summary{min-height:44px;padding:13px 10px}#ley[open] summary{padding-bottom:7px;min-height:0}#ley ul{list-style:none;margin:0 10px 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}#ley li{display:flex;align-items:center;gap:5px}
-#ley i{width:18px;height:5px;border-radius:3px}#ley svg{width:14px;height:14px;fill:none;stroke:var(--off);stroke-width:2.5}
-#osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px}#osm a{color:inherit}
-#msg{position:absolute;inset:auto 16px 16px;margin:0;text-align:center;font-weight:600}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.zoom{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:12px;display:grid;gap:8px}
+.zoom div{display:grid;border-radius:var(--rad);box-shadow:var(--lift);background:var(--bg);overflow:hidden}
+.zoom button{width:44px;padding:0;display:grid;place-items:center;background:none;border-radius:0}.zoom button+button{box-shadow:0 -1px var(--hair)}
+.zoom button:active{background:var(--press)}.zoom button:focus-visible{outline-offset:-3px}
+@media(hover:hover){.zoom button:hover{background:var(--field)}}
+#osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px;border-top-left-radius:var(--rad)}#osm a{color:inherit}
+#msg{position:absolute;inset:auto 16px 40px;margin:0;text-align:center;font-weight:600}
+#ley{position:absolute;left:12px;top:12px;max-width:min(340px,calc(100% - 80px));background:var(--bg);border-radius:var(--rad);box-shadow:var(--lift);margin:0;font-size:13px;line-height:1.3}
+#ley summary{padding:4px 10px 4px 12px}#ley ul{list-style:none;margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap;gap:8px 14px}#ley li{display:flex;align-items:center;gap:6px}
+#ley .ic{width:14px;height:14px}#ley i{display:block;width:18px;height:6px}
+/* los cuatro niveles son una escala: van juntos y con el nombre debajo */
+#leyc li.n{display:grid;gap:4px;flex:1 0 auto}#leyc li.n i{width:auto}#leyc li.n+.n{margin-left:-12px}#leyc li.u{flex-basis:auto}
+#leyc .corte{flex:1 0 100%;height:0;margin:-4px 0}
 </style>
 <main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los cruces con semáforo. Usa el buscador para llegar a un cruce concreto."></canvas>
 <details id="ley"><summary id="leyt">Sin datos de tráfico</summary>
-<ul id="leyc" hidden><li><i style="background:var(--t0)"></i>Fluido</li><li><i style="background:var(--t1)"></i>Lento</li><li><i style="background:var(--t2)"></i>Retenciones</li><li><i style="background:var(--t3)"></i>Congestión</li><li><i class="e" style="background:linear-gradient(90deg,var(--e0),var(--e1),var(--e2),var(--e3))"></i>Estimado</li><li><i style="background:var(--road)"></i>Sin medidor</li></ul>
-<ul><li><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3.5" style="fill:var(--ink);stroke:none"/></svg>Semáforo</li><li><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12"/></svg>Averiado</li><li><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5"/></svg>Sin conexión</li></ul></details>
+<ul id="leyc" hidden><li class="n"><i style="background:var(--t0)"></i>Fluido</li><li class="n"><i style="background:var(--t1)"></i>Lento</li><li class="n"><i style="background:var(--t2)"></i>Retenciones</li><li class="n"><i style="background:var(--t3)"></i>Congestión</li><li class="corte" aria-hidden="true"></li><li><i class="e" style="background:linear-gradient(90deg,var(--e0) 25%,var(--e1) 25% 50%,var(--e2) 50% 75%,var(--e3) 75%)"></i>Estimado</li><li><i style="background:var(--road)"></i>Sin medidor</li></ul>
+<ul><li><svg class="ic" aria-hidden="true"><use href="#i-sem"/></svg>Semáforo</li><li><svg class="ic" aria-hidden="true"><use href="#i-ave"/></svg>Averiado</li><li><svg class="ic" aria-hidden="true"><use href="#i-com"/></svg>Sin conexión</li></ul></details>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
-<div class="zoom"><button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button><button id="zr" aria-label="Ver todo Madrid" style="font-size:14px">Todo</button></div>
+<div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="zr" aria-label="Ver todo Madrid" title="Ver todo Madrid"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
 <p id="msg" role="status">Cargando las calles de Madrid…</p></main>
 <style>
-footer{border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:48vh;overflow:auto;z-index:2;background:var(--bg)}
-footer h2{font-size:19px;line-height:1.2;margin:0;font-weight:800}
-footer p{margin:4px 0 0;font-size:14px;color:var(--soft)}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
-.ph{display:grid;gap:8px;margin-top:10px;max-width:760px}
-.ph div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center}
-.ph i{width:22px;height:22px;border-radius:50%}
-.ph span:last-child{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.ph .bar{display:flex;height:8px;grid-column:2/-1;gap:0;position:relative;align-items:stretch}
-.bar b{height:100%}.bar u{position:absolute;top:-3px;width:3px;height:14px;background:var(--ink)}
-details{margin-top:8px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px;padding-top:6px}
-details a{color:inherit}
-#file{width:100%}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#inc button{display:block;margin-top:6px;text-align:left;width:100%}
+footer{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:52vh;overflow:auto;z-index:2;background:var(--bg);box-shadow:0 -1px var(--hair);overscroll-behavior:contain}
+footer h2{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+footer p{margin:6px 0 0;font-size:14px;color:var(--soft);max-width:64ch}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}.top h2{padding-top:4px}
+.top button{width:44px;padding:0;display:grid;place-items:center;flex:none;margin:-6px -6px 0 0;background:none;border-radius:50%}
+.top button:active{background:var(--press)}@media(hover:hover){.top button:hover{background:var(--field)}}
+/* cabeza de semáforo y su ciclo; la caja es negra en los dos temas, como la de la calle */
+.ph{display:grid;gap:14px;margin:14px 0 10px}
+.luz{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center}
+.cab{grid-row:1/3;display:grid;gap:3px;padding:4px;border-radius:7px;background:var(--caja);box-shadow:0 0 0 1px light-dark(#0000,#ffffff2e)}
+.cab b{width:14px;height:14px;border-radius:50%;background:#ffffff24;transition:background-color .15s}
+.cab[data-f=r] .r{background:#ff4b3e}.cab[data-f=a] .a{background:#ffbe2b}.cab[data-f=v] .v{background:#2bd675}
+.nom{font-weight:600;line-height:1.25}.est{font-size:14px;color:var(--soft);text-align:right;white-space:nowrap}
+.est b{font-size:20px;line-height:1;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;display:inline-block;min-width:2.6em}
+.bar{grid-column:2/-1;display:flex;gap:2px;height:6px;position:relative;margin-top:8px}
+.bar i{height:100%;background:var(--v)}.bar .a{background:var(--a)}.bar .r{background:color-mix(in srgb,var(--r) 42%,var(--bg))}
+.bar u{position:absolute;top:-5px;width:3px;height:16px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);border-radius:2px}
+.dato{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start;padding-top:12px;font-size:14px}
+.dato .ic{margin:0 1px}.dato i{height:6px;margin-top:8px}.dato b{display:block;font-weight:600;font-size:16px;line-height:1.35}.dato span{color:var(--soft)}
+#info .aviso{margin-top:12px;padding:12px;border-radius:var(--rad);background:var(--field);align-items:center}.aviso b{font-weight:800}
+/* estado de los datos: una fila por fuente, con el mismo símbolo que en el mapa */
+#inc{margin:8px 0 0}#inc>*{box-shadow:0 -1px var(--hair)}#inc>:first-child{box-shadow:none}
+#inc>p,#inc summary{color:var(--ink);font-size:14px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px;margin:0;padding:8px 0;max-width:none;line-height:1.35}
+#inc>p>span>span,#inc summary>span>span{color:var(--soft);font-weight:400}#inc .ic{width:16px;height:16px}
+#inc .fila{padding:10px 8px 10px 26px;font-size:14px;flex-wrap:wrap;gap:0 12px}#inc .fila span{max-width:none;text-align:left}#inc details>p{padding:0 8px 10px 26px;margin:0}
+.ficha #inc,.ficha #real{display:none}
+#real{font-size:14px}#real a{color:inherit}#file{width:100%;margin:10px 0;padding:6px}#file::file-selector-button{font:inherit;font-weight:600;color:var(--bg);background:var(--ink);border:0;border-radius:6px;min-height:32px;padding:0 12px;margin-right:10px;cursor:pointer}
+/* en ancho, un panel a la izquierda y el mapa a toda la altura */
+@media(min-width:760px),(orientation:landscape) and (max-height:480px) and (min-width:560px){
+body{grid-template:auto minmax(0,1fr)/clamp(270px,34vw,380px) minmax(0,1fr)}
+header,footer{grid-column:1;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:20px;box-shadow:1px 0 var(--hair)}main{grid-column:2;grid-row:1/3}footer{max-height:none;grid-row:2;padding-top:12px}
+}
+@media(orientation:landscape) and (max-height:480px) and (min-width:560px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tit .sel{flex:1}.tit select{background:var(--field);text-align:left;padding-left:12px}.tit .sel::after{right:10px}.tools{margin-top:8px}}
+@media(min-width:760px) and (min-height:481px){header{padding-top:20px}.tit{flex-wrap:wrap;gap:12px}.tools{margin-top:8px}h1{font-size:22px}.tit .sel{flex:1 1 100%}.tit select{background:var(--field);text-align:left;padding-left:12px}.tit .sel::after{right:10px}footer{padding-top:16px}}
 </style>
 <footer><div id="info"></div>
 <details id="real"><summary>Cargar datos reales</summary>
 <p>El Ayuntamiento los actualiza cada 5 minutos. Abre un fichero, guárdalo y cárgalo aquí: <a href="https://informo.madrid.es/informo/tmadrid/EstadosCruces.xml" target="_blank" rel="noopener">averías</a>, <a href="https://informo.madrid.es/informo/tmadrid/CrucesNoComunican.xml" target="_blank" rel="noopener">sin conexión</a> o <a href="https://informo.madrid.es/informo/tmadrid/pm.xml" target="_blank" rel="noopener">tráfico</a>.</p>
-<div class="row"><input id="file" type="file" multiple accept=".xml,text/xml" aria-label="Ficheros XML"></div>
+<input id="file" type="file" multiple accept=".xml,text/xml" aria-label="Ficheros XML">
 <p id="aviso" role="status"></p></details>
 <div id="inc" role="status"></div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),D=['','Centro','Arganzuela','Retiro','Salamanca','Chamartín','Tetuán','Chamberí','Fuencarral-El Pardo','Moncloa-Aravaca','Latina','Carabanchel','Usera','Puente de Vallecas','Moratalaz','Ciudad Lineal','Hortaleza','Villaverde','Villa de Vallecas','Vicálvaro','San Blas-Canillejas','Barajas'];
 const cv=$('map'),cx=cv.getContext('2d'),RAD=Math.PI/180,TR=6378137*Math.cos(40.42*RAD),merc=la=>Math.log(Math.tan(Math.PI/4+la*RAD/2)),px=lo=>(lo+3.7)*RAD*TR,py=la=>(merc(40.42)-merc(la))*TR;
-let N=[],S=[],W=0,H=0,z=.02,X=0,Y=0,sel=null,dis=0,bad=new Map(),nocom=new Map(),tra=null,view='',dirty=true,C={},touched=false;
+let N=[],O=[],S=[],W=0,H=0,z=.02,X=0,Y=0,sel=null,dis=0,bad=new Map(),nocom=new Map(),tra=null,view='',dirty=true,C={},touched=false;
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const nice=s=>s.toLowerCase().replace(/(^|[\s\-(."])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|A)(?= )/g,m=>m.toLowerCase()).replace(/P\.\s?p\b/gi,'P.P');
 function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+=c;i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R.slice(1)}
@@ -105,14 +148,22 @@ function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||
 function fit(){const a=dis?N.filter(n=>n.d==dis):N;if(!a.length||!W)return;const x=a.map(n=>n.x),y=a.map(n=>n.y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);
  z=Math.min((W-36)/(x1-x0),(H-100)/(y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+44)/2/z;dirty=true}
 function zoom(f,px=W/2,py=H/2){const nz=Math.max(.008,Math.min(2,z*f));X+=px/z-px/nz;Y+=py/z-py/nz;z=nz;touched=true;dirty=true}
-function go(n){sel=n;if(dis&&n.d!=dis){dis=0;$('dis').value=0}z=Math.max(z,.28);touched=true;info();size();X=n.x-W/2/z;Y=n.y-H/2/z;dirty=true}
-function draw(){cx.clearRect(0,0,W,H);streets();trafico();capa(lc);
+function go(n){sel=n;if(dis&&n.d!=dis){dis=0;$('dis').value=0}z=Math.max(z,.28);touched=true;info();foco();size();X=n.x-W/2/z;Y=n.y-H/2/z;dirty=true}
+/* Todos los semáforos y pasos de OpenStreetMap. Cada uno se asigna al cruce oficial más cercano, a 60 m como máximo; los que no tienen ninguno se ven igual */
+const CERCA=60,radio=()=>Math.min(6,z<.02?z*27:.38+z*8.5),juntos=()=>z>.045;
+function puntos(t){const K=300,I=new Map();for(const n of N){const k=Math.floor(n.x/K)+','+Math.floor(n.y/K);I.has(k)?I.get(k).push(n):I.set(k,[n]);n.con=[0,0];n.R=0}
+ for(const[,cl,,g]of csv(t)){const v=g.split(' ').map(Number);let lo=0,la=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5),o={x,y,suelto:true,paso:cl[i/2]>'b',n:null,d:0,cerca:null};let m=1e9;
+  for(let w=1;w<9&&!o.cerca;w+=2)for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)for(const n of I.get((Math.floor(x/K)+a)+','+(Math.floor(y/K)+b))||[]){const d=Math.hypot(n.x-x,n.y-y);if(d<m){m=d;o.cerca=n;o.d=n.d}}
+  if(m<=CERCA){o.n=o.cerca;o.n.con[+o.paso]++;o.n.R=Math.max(o.n.R,m)}O.push(o)}}
+ view='';dirty=true}
+function sueltos(g){const r=radio();for(const t of dis?[1,0]:[0]){g.globalAlpha=t?.25:1;g.fillStyle=C[t?'soft':'ink'];g.beginPath();for(const o of O){if((dis&&o.d!=dis?1:0)!=t)continue;const x=(o.x-X)*z,y=(o.y-Y)*z;if(x<-9||y<-9||x>W+9||y>H+9)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}if(z>.12&&!t){g.strokeStyle=C.map;g.lineWidth=1.8;g.stroke()}g.fill()}g.globalAlpha=1}
+function draw(){cx.clearRect(0,0,W,H);streets();
  const r=Math.max(1.9,Math.min(9,1.4+z*26)),rs=tra?Math.max(.7,Math.min(5.5,.3+z*18)):r,G={ink:[],dim:[],off:[],nc:[]};
- for(const n of N){const x=(n.x-X)*z,y=(n.y-Y)*z;if(x<-20||y<-20||x>W+20||y>H+20)continue;const p=[x,y];if(dis&&n.d!=dis)G.dim.push(p);else if(bad.has(n))G.off.push(p);else if(nocom.has(n))G.nc.push(p);else G.ink.push(p)}
+ for(const n of N){const x=(n.x-X)*z,y=(n.y-Y)*z;if(x<-20||y<-20||x>W+20||y>H+20)continue;const p=[x,y];if(dis&&n.d!=dis)G.dim.push(p);else if(bad.has(n))G.off.push(p);else if(nocom.has(n))G.nc.push(p);else if(!juntos()||!n.con||!(n.con[0]+n.con[1]))G.ink.push(p)}
  for(const k in G){cx.globalAlpha=k=='dim'?.25:1;if(k=='nc')continue;cx.fillStyle=C[k=='dim'?'soft':k];cx.beginPath();const q=k=='off'?r:rs;for(const[x,y]of G[k]){cx.moveTo(x+q,y);cx.arc(x,y,q,0,7)}if(k!='off'){if(z>.03&&k!='dim'){cx.strokeStyle=C.map;cx.lineWidth=2;cx.stroke()}cx.fill()}}
  cx.globalAlpha=1;cx.strokeStyle=C.off;cx.lineWidth=3;cx.beginPath();for(const[x,y]of G.off){const q=r+4;cx.moveTo(x-q,y-q);cx.lineTo(x+q,y+q);cx.moveTo(x+q,y-q);cx.lineTo(x-q,y+q)}cx.stroke();
  cx.lineWidth=2.5;cx.strokeStyle=C.off;cx.fillStyle=C.map;cx.beginPath();for(const[x,y]of G.nc){cx.moveTo(x+r+1,y);cx.arc(x,y,r+1,0,7)}cx.fill();cx.stroke();
- if(sel){const x=(sel.x-X)*z,y=(sel.y-Y)*z;cx.strokeStyle=C.ink;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,r+6,0,7);cx.stroke()}}
+ if(sel){const x=(sel.x-X)*z,y=(sel.y-Y)*z;cx.strokeStyle=C.ink;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,Math.max(r+6,juntos()&&sel.R?sel.R*z+radio()+5:0),0,7);cx.stroke()}}
 /* Tráfico real: cada medidor colorea su calle hasta 150 m a cada lado. Más allá, hasta LEJOS, el color es estimado y más apagado */
 const L=[],MED=150,LEJOS=1000;let IX=null,TRM=[],asig=0;
 // sentido de la marcha según el nombre del medidor: «N-S» va de norte a sur
@@ -144,29 +195,31 @@ function sigue(por,cola,pon){if(!EX){EX=new Map();for(const l of L)if(l.n)for(co
    const q=o.length>1&&V.length>1?[{v:Math.max(...o.map(x=>x.v)),lado:0}]:o.map(x=>({v:x.v,lado:fin==f?-x.lado:x.lado}));e[f]={d,o:q};lleg.set(k,e);cola.push({l:k,fin:1-f,d:d+k.len,o:q})}}
  for(const[l,[a,b]]of lleg){const m=a&&b?Math.max(0,Math.min(l.len,(l.len+b.d-a.d)/2)):a?l.len:0;
   if(a)for(const o of a.o)pon(l,0,Math.min(m,LEJOS-a.d),o,true);if(b)for(const o of b.o)pon(l,Math.max(m,l.len-LEJOS+b.d),l.len,o,true)}}
-function trafico(){if(!TRM.length)return;const w=Math.max(2.2,Math.min(6,1.2+z*20)),V=Array.from({length:8},()=>new Path2D());
+function trafico(cx){if(!TRM.length)return;const w=Math.max(2.2,Math.min(6,1.2+z*20)),V=Array.from({length:8},()=>new Path2D());
  for(const t of TRM){if(!inV(t.b))continue;const o=z>.06?t.lado*Math.max(w/2+.5,WM[t.c]*z/4):0;t.p.forEach((q,i)=>V[t.v+(t.est?0:4)][i?'lineTo':'moveTo']((q[0]-X)*z+q[2]*o,(q[1]-Y)*z+q[3]*o))}
  cx.lineJoin='round';cx.lineCap='butt';cx.strokeStyle=C.map;cx.lineWidth=w+1.6;for(const v of V)cx.stroke(v);cx.lineWidth=w;V.forEach((v,i)=>{cx.strokeStyle=C[(i<4?'e':'t')+i%4];cx.stroke(v)})}
 function leyenda(){const s=SRC.tra,m=s?.fecha?.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)/),h=new Date(),hoy=m&&+m[1]==h.getDate()&&+m[2]==h.getMonth()+1&&+m[3]==h.getFullYear();
  $('leyc').hidden=!tra;$('leyt').textContent=(tra?'Tráfico real'+(m?`, medido ${hoy?'':'el '+m.slice(1,4).join('/')+' '}a las ${m[4]}`:''):'Sin datos de tráfico')+(s?.err?'. No se ha podido actualizar.':'')}
-window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,...plan(n)}))};
+window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),puntos:()=>O.map(o=>({paso:o.paso,cruce:o.n?.id,x:(o.x-X)*z,y:(o.y-Y)*z})),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,...plan(n)}))};
 /* Callejero propio: trazado real de OpenStreetMap, guardado en viario.csv y dibujado por cuadrículas de 1,5 km */
-const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d'),CW=1500;
+const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),CW=1500;
+// vista con la que se dibujó la capa y último gesto
+let BV=null,mov=-1e9;
 function addRoad([c,t,n,g]){const v=g.split(' ').map(Number),p=[];let lo=0,la=0,a=1e9,b=1e9,d=-1e9,e=-1e9,len=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5);if(p.length)len+=Math.hypot(x-p.at(-1)[0],y-p.at(-1)[1]);p.push([x,y]);a=Math.min(a,x);b=Math.min(b,y);d=Math.max(d,x);e=Math.max(e,y)}
  c=+c;L.push({c,n,t:t=='1',p});if(n)S.push({n,c,p,len,b:[a,b,d,e]});
- for(let i=1;i<p.length;i++){const u=p[i-1],w=p[i],k=Math.floor((u[0]+w[0])/2/CW)+','+Math.floor((u[1]+w[1])/2/CW);let q=Q.get(k);if(!q)Q.set(k,q={b:[1e9,1e9,-1e9,-1e9],l:{}});const o=q.l[c+(t=='1'?'t':'')]??=new Path2D();o.moveTo(...u);o.lineTo(...w);for(const h of[u,w]){q.b[0]=Math.min(q.b[0],h[0]);q.b[1]=Math.min(q.b[1],h[1]);q.b[2]=Math.max(q.b[2],h[0]);q.b[3]=Math.max(q.b[3],h[1])}}}
+ let ant=null;for(let i=1;i<p.length;i++){const u=p[i-1],w=p[i],k=Math.floor((u[0]+w[0])/2/CW)+','+Math.floor((u[1]+w[1])/2/CW);let q=Q.get(k);if(!q)Q.set(k,q={b:[1e9,1e9,-1e9,-1e9],l:{}});const o=q.l[c+(t=='1'?'t':'')]??=new Path2D();if(o!=ant)o.moveTo(...u);ant=o;o.lineTo(...w);for(const h of[u,w]){q.b[0]=Math.min(q.b[0],h[0]);q.b[1]=Math.min(q.b[1],h[1]);q.b[2]=Math.max(q.b[2],h[0]);q.b[3]=Math.max(q.b[3],h[1])}}}
 const WM=[15,8,14,12,10,7],MIN=[1.6,.8,1.4,1.1,.8,.5],inV=b=>b[2]>X&&b[3]>Y&&b[0]<X+W/z&&b[1]<Y+H/z;
-function streets(){const k=[X,Y,z,W,H].join();if(k!=view){view=k;bc.width=cv.width;bc.height=cv.height;const d=cv.width/W;bx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);bx.lineCap=bx.lineJoin='round';
-  const V=[...Q.values()].filter(q=>inV(q.b)),wd=c=>Math.max(MIN[c],WM[c]*z)/z,pass=(c,t,col,w,dash)=>{bx.strokeStyle=col;bx.lineWidth=w;bx.setLineDash(dash||[]);for(const q of V){const o=q.l[c+t];if(o)bx.stroke(o)}};
+// dibujar todas las calles es lento: durante un gesto se mueve y escala la capa ya dibujada, y se rehace al parar o si se aleja mucho
+function vale(){if(!view||!BV||BV.W!=W||BV.H!=H||performance.now()-mov>120)return false;const s=z/BV.z;return s>.6&&s<1.8&&Math.abs((BV.X-X)*z)<W/4+W*Math.abs(s-1)&&Math.abs((BV.Y-Y)*z)<H/4+H*Math.abs(s-1)}
+function streets(){const k=[X,Y,z,W,H,dis].join();if(k!=view&&vale())dirty=true;else if(k!=view){view=k;BV={X,Y,z,W,H};bc.width=cv.width;bc.height=cv.height;const d=cv.width/W;bx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);
+  const V=[...Q.values()].filter(q=>inV(q.b)),wd=c=>Math.max(MIN[c],WM[c]*z)/z,pass=(c,t,col,w,dash)=>{bx.strokeStyle=col;bx.lineWidth=w;const fina=w*z<3;bx.lineCap=fina?'butt':'round';bx.lineJoin=fina?'bevel':'round';bx.setLineDash(dash||[]);for(const q of V){const o=q.l[c+t];if(o)bx.stroke(o)}};
   const top=z<.022?4:5;
   for(let c=0;c<6;c++)if(c<=top)pass(c,'t',C.edge,wd(c)*.7,[6/z,5/z]);
   if(z>.06)for(let c=z>.13?5:4;c>=0;c--)pass(c,'',C.edge,wd(c)+2/z);
   for(let c=top;c>=0;c--)pass(c,'',c<2?C.fast:C.road,wd(c));
-  bx.setLineDash([]);lc.width=cv.width;lc.height=cv.height;lx.setTransform(d,0,0,d,0,0);labels(lx)}
- capa(bc)}
-// los rótulos van en su propia capa, por encima del tráfico
-function capa(c){cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(c,0,0);cx.restore()}
-function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='600 13px Overpass,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const B=[],seen=new Map(),r0=Math.max(1.9,Math.min(9,1.4+z*26)),dots=N.map(n=>[(n.x-X)*z,(n.y-Y)*z]).filter(p=>p[0]>-9&&p[1]>-9&&p[0]<W+9&&p[1]<H+9);
+  bx.setLineDash([]);bx.setTransform(d,0,0,d,0,0);trafico(bx);sueltos(bx);labels(bx)}
+ const s=z/BV.z,d=cv.width/W;cx.save();cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;const x=Math.round((BV.X-X)*z*d),y=Math.round((BV.Y-Y)*z*d);if(s==1)cx.drawImage(bc,x,y);else cx.drawImage(bc,x,y,bc.width*s,bc.height*s);cx.restore()}
+function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='600 13px Overpass,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const B=[],seen=new Map(),r0=Math.max(1.9,Math.min(9,1.4+z*26)),ve=A=>A.map(n=>[(n.x-X)*z,(n.y-Y)*z]).filter(p=>p[0]>-9&&p[1]>-9&&p[0]<W+9&&p[1]<H+9),dots=ve(N);if(juntos()){const o=ve(O);if(o.length<600)dots.push(...o)}
  // puntos que taparía un rótulo girado
  const hit=(x,y,t,w)=>{const c=Math.cos(t),s=Math.sin(t);let k=0;for(const p of dots){const u=p[0]-x,v=p[1]-y;if(Math.abs(u*c+v*s)<w/2+r0&&Math.abs(v*c-u*s)<r0+6)k++}return k};
  for(const s of S){if(s.c>max||!inV(s.b))continue;const w=s.w||(s.w=g.measureText(s.t||(s.t=s.n.replace(/^Calle (?!\d)(de la |de las |de los |del |de )?/,'').replace(/^./,m=>m.toUpperCase()).replace(/^Avenida/,'Av.').replace(/^Paseo/,'P.º'))).width);if(s.len*z<w*1.1)continue;
@@ -177,20 +230,31 @@ function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='
 
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const LEV=['fluido','lento','retenciones','congestión'],NAME={v:'Verde',a:'Ámbar',r:'Rojo'};let live=null;
-function info(){const f=$('info');f.replaceChildren();live=null;
- if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Toca un cruce para ver su ciclo simulado: no hay datos públicos del color real de cada semáforo.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));return}
- const t=el('div',null,'top'),h=el('h2',nice(sel.name)),x=el('button','Cerrar');x.onclick=()=>{sel=null;info();dirty=true};t.append(h,x);
- f.append(t,el('p',`${D[sel.d]}, cruce ${sel.id}. `+(sel.date.endsWith('1900')?'Sin fecha de instalación fiable.':'Instalado el '+sel.date+'.')));
- if(bad.has(sel)){const b=el('p','Avería real: '+bad.get(sel));b.style.cssText='color:inherit;font-weight:800;font-size:16px';f.append(b);return}
- if(nocom.has(sel)){const b=el('p','Sin conexión con el centro de control');b.style.cssText='color:inherit;font-weight:800;font-size:16px';f.append(b)}
- if(tra)f.append(el('p','Tráfico cercano: '+(sel.tr?`${LEV[sel.tr.v]}, ${sel.tr.i>=0?sel.tr.i.toLocaleString('es-ES')+' vehículos por hora, ':''}medidor a ${Math.round(sel.tr.m)} metros.`:'sin medidor a menos de 200 metros.')));
- const w=el('div',null,'ph');live=[];const p=plan(sel);
- [['a',sel.s1],['b',sel.s2]].forEach(([k,name])=>{const d=el('div'),i=el('i'),c=el('span');d.append(i,el('span',name),c);const bar=el('div',null,'bar'),u=el('u');
-  for(const[q,s]of k=='a'?[['v',p.g],['a',3],['r',p.c-p.g-3]]:[['r',p.g+5],['v',p.b],['a',sel.ped?0:3],['r',2]]){const b=el('b');b.style.cssText=`width:${s/p.c*100}%;background:var(--${q})`;bar.append(b)}bar.append(u);d.append(bar);w.append(d);live.push([k,i,c,u])});
- f.append(w,el('p',`Ciclo simulado de ${p.c} segundos, ${reparto(sel)} No es el estado real del semáforo.`));live.c=p.c;tick()}
+const ico=n=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),u=document.createElementNS(N,'use');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);s.append(u);return s};
+const fila=(a,b,f)=>{const e=el('button',a,'fila');if(b)e.append(' ',el('span',b));e.onclick=f;return e};
+function top(h,f){const t=el('div',null,'top'),b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};t.append(el('h2',h),b);return t}
+// lleva el foco a la ficha recién abierta, porque el botón que la abrió desaparece
+function foco(){const h=$('info').querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});document.querySelector('footer').scrollTop=0}
+// un semáforo con su ciclo: tramos = [[fase, segundos]…]
+function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'cab'),s=el('span',null,'est'),q=el('span'),n=el('b'),bar=el('div',null,'bar'),u=el('u');for(const k of ped?'rv':'rav')h.append(el('b',null,k));s.append(q,' ',n);
+ for(const[k,t]of tramos)if(t>0){const i=el('i',null,k);i.style.flex=t+' 1 0';bar.append(i)}bar.append(u);d.append(h,el('span',name,'nom'),s,bar);
+ return{d,pon(k,t,f){h.dataset.f=k;q.textContent=NAME[k];n.textContent=Math.ceil(t)+' s';u.style.left=f*100+'%'}}}
+const dato=(s,b,x,c)=>{const d=el('div',null,'dato '+(c||'')),q=el('div');q.append(el('b',b));if(x)q.append(el('span',x));d.append(s,q);return d};
+const cuenta=(s,q)=>{const m=n=>n.toLocaleString('es-ES',{useGrouping:'always'});return[s&&`${m(s)} ${s==1?'semáforo':'semáforos'}`,q&&`${m(q)} ${q==1?'paso':'pasos'} de peatones con semáforo`].filter(Boolean).join(' y ')};
+function info(){const f=$('info');f.replaceChildren();live=null;document.body.classList.toggle('ficha',!!sel);
+ if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Toca un cruce para ver su ciclo simulado: no hay datos públicos del color real de cada semáforo.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
+ if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''} No hay datos de su estado ni de sus tiempos.`));return}
+ f.append(top(nice(sel.name),()=>{sel=null;info();dirty=true}),el('p',`${D[sel.d]}, cruce ${sel.id}. `+(sel.date.endsWith('1900')?'Sin fecha de instalación fiable.':'Instalado el '+sel.date+'.')+(sel.con?.some(Boolean)?` En OpenStreetMap: ${cuenta(...sel.con)}.`:'')));
+ if(bad.has(sel)){f.append(dato(ico('ave'),'Avería real',bad.get(sel),'aviso'));return}
+ if(nocom.has(sel))f.append(dato(ico('com'),'Sin conexión con el centro de control',null,'aviso'));
+ const w=el('div',null,'ph'),p=plan(sel);live=[];
+ [['a',sel.s1,[['v',p.g],['a',3],['r',p.c-p.g-3]]],['b',sel.s2,[['r',p.g+5],['v',p.b],['a',sel.ped?0:3],['r',p.c-p.g-5-p.b-(sel.ped?0:3)]]]].forEach(([k,name,T])=>{const l=luz(name,T,p.c,k=='b'&&sel.ped);w.append(l.d);live.push([k,l])});
+ f.append(w,el('p',`Ciclo simulado de ${p.c} segundos. No es el estado real del semáforo. ${reparto(sel)}`));
+ if(tra){const q=el('i');q.style.background=`var(--${sel.tr?'t'+sel.tr.v:'road'})`;f.append(dato(q,'Tráfico cercano: '+(sel.tr?LEV[sel.tr.v]:'sin medidor'),sel.tr?`${sel.tr.i>=0?sel.tr.i.toLocaleString('es-ES',{useGrouping:'always'})+' vehículos por hora, ':''}medidor a ${Math.round(sel.tr.m)} metros`:'No hay ninguno a menos de 200 metros'))}
+ live.c=p.c;tick()}
 function reparto(n){const[u,w]=n.car||[],k=[u,w].filter(Boolean),h=SRC.tra?.fecha?.match(/ (\d+:\d+)/)?.[1],t=k.map(q=>`${q.calle} al ${Math.round(q.y*100)} % de su capacidad`).join(' y ');
- return!k.length?'con un reparto fijo'+(tra?': no hay medidores que sirvan en sus calles.':'.'):k.length>1?`con el verde repartido según el tráfico${h?' de las '+h:''}: ${t}.`:`ajustado solo con ${n.ped?'el tráfico de la calle':'una de las calles'}${h?' a las '+h:''}: ${t}.`}
-function tick(){if(!live||!sel)return;if(plan(sel).c!=live.c)return info();const o=phase(sel,Date.now());for(const[k,i,c,u]of live){i.style.background=`var(--${o[k][0]})`;c.textContent=NAME[o[k][0]]+' '+Math.ceil(o[k][1])+' s';u.style.left=o.t/o.p.c*100+'%'}}
+ return!k.length?'Verde con un reparto fijo'+(tra?': no hay medidores que sirvan en sus calles.':'.'):k.length>1?`Verde repartido según el tráfico${h?' de las '+h:''}: ${t}.`:`Verde ajustado solo con ${n.ped?'el tráfico de la calle':'una de las calles'}${h?' a las '+h:''}: ${t}.`}
+function tick(){if(!live||!sel)return;if(plan(sel).c!=live.c)return info();const o=phase(sel,Date.now());for(const[k,l]of live)l.pon(...o[k],o.t/o.p.c)}
 
 /* Datos reales. Los XML usan otro código (distrito + número), así que se casa por distrito y nombre completo o, si no, por calles */
 const SRC={},hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -202,12 +266,13 @@ function utm(E,Nn){const a=6378137,f=1/298.257222101,e2=f*(2-f),ep=e2/(1-e2),k=.
 function load(txt,kind){const x=new DOMParser().parseFromString(txt,'text/xml');if(!txt.trim()||x.querySelector('parsererror'))return false;
  if(!kind)kind=x.getElementsByTagName('pm').length?'tra':x.getElementsByTagName('cruce').length?([...x.getElementsByTagName('estado')].some(e=>!/no comunica/i.test(e.textContent))?'ave':'com'):null;if(!kind)return false;
  if(kind=='tra'){const P=[];for(const e of x.getElementsByTagName('pm')){const g=t=>e.getElementsByTagName(t)[0]?.textContent.trim().replace(',','.')??'',v=g('nivelServicio');if(!/^[0-3]$/.test(v)||!g('descripcion')||!+g('st_x'))continue;const[lo,la]=utm(+g('st_x'),+g('st_y'));const de=g('descripcion');P.push({x:px(lo),y:py(la),v:+v,dir:rumbo(de),bus:/CARRIL\s*BUS/i.test(de),mal:g('error')=='S',sat:+g('intensidadSat'),i:g('intensidad')===''?-1:+g('intensidad')})}
-  if(!P.length)return false;for(const n of N){n.tr=null;let m=200;for(const p of P){if(p.bus||p.mal)continue;const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<m){m=d;n.tr={v:p.v,i:p.i,m:d}}}}tra=P;TRM=tramos(P);cargas(P);const f=x.getElementsByTagName('fecha_hora')[0]?.textContent.trim(),mal=P.filter(p=>p.mal).length;SRC.tra={fecha:f,txt:`Tráfico: ${P.length.toLocaleString('es-ES',{useGrouping:'always'})} medidores urbanos (${f?'medido '+f:'cargado a las '+hora()})`+(mal?`. ${mal.toLocaleString('es-ES')} con error, sin usar.`:'')}}
+  if(!P.length)return false;const R=new Map();for(const p of P){if(p.bus||p.mal)continue;const k=Math.floor(p.x/200)+','+Math.floor(p.y/200);R.has(k)?R.get(k).push(p):R.set(k,[p])}
+  for(const n of N){n.tr=null;let m=200;const u=Math.floor(n.x/200),v=Math.floor(n.y/200);for(let a=u-1;a<=u+1;a++)for(let b=v-1;b<=v+1;b++)for(const p of R.get(a+','+b)||[]){const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<m){m=d;n.tr={v:p.v,i:p.i,m:d}}}}tra=P;TRM=tramos(P);cargas(P);const f=x.getElementsByTagName('fecha_hora')[0]?.textContent.trim(),mal=P.filter(p=>p.mal).length;SRC.tra={fecha:f,txt:`Tráfico: ${P.length.toLocaleString('es-ES',{useGrouping:'always'})} medidores urbanos`,sub:(f?'medido el '+f.replace(/(\d+:\d+):\d+$/,'$1').replace(' ',' a las '):'cargado a las '+hora())+(mal?`; ${mal.toLocaleString('es-ES')} con error, sin usar`:'')}}
  else{const m=new Map(),miss=[];for(const c of x.getElementsByTagName('cruce')){const r=match(c);r.b?m.set(r.b,r.st):miss.push(r.nm+(r.st?': '+r.st:''))}
-  const n=m.size+miss.length;if(kind=='ave')bad=m;else nocom=m;SRC[kind]={m,miss,txt:(kind=='ave'?'Averías: ':'Sin conexión: ')+(n||'ninguna')+` (leído a las ${hora()})`}}
+  const n=m.size+miss.length;if(kind=='ave')bad=m;else nocom=m;SRC[kind]={m,miss,txt:(kind=='ave'?'Averías: ':'Sin conexión: ')+(n||'ninguna'),sub:`leído a las ${hora()}`}}
  return true}
-function show(){const o=$('inc');o.replaceChildren();for(const k of['ave','com','tra']){const s=SRC[k];if(!s)continue;const p=el('p',(s.txt||{ave:'Averías',com:'Sin conexión',tra:'Tráfico'}[k])+(s.err?'. No se ha podido actualizar.':''));if(!s.m||!(s.m.size+s.miss.length)){o.append(p);continue}
-  const d=el('details'),y=el('summary',p.textContent);d.append(y);for(const[n,t]of s.m){const b=el('button',nice(n.name)+(t?': '+t:''));b.onclick=()=>go(n);d.append(b)}for(const t of s.miss)d.append(el('p','Sin situar en el mapa: '+t));if(k=='ave')d.open=true;o.append(d)}leyenda();info();dirty=true}
+function show(){const o=$('inc');o.replaceChildren();for(const k of['ave','com','tra']){const s=SRC[k];if(!s)continue;const y=el(s.m&&s.m.size+s.miss.length?'summary':'p'),x=el('span',s.txt||{ave:'Averías',com:'Sin conexión',tra:'Tráfico'}[k]),b=[s.sub,s.err&&'No se ha podido actualizar.'].filter(Boolean).join('. ');if(b)x.append(' ',el('span',b));y.append(ico(k),x);if(y.tagName=='P'){o.append(y);continue}
+  const d=el('details');d.append(y);for(const[n,t]of s.m)d.append(fila(nice(n.name),t,()=>go(n)));for(const t of s.miss)d.append(el('p','Sin situar en el mapa: '+t));if(k=='ave')d.open=true;o.append(d)}leyenda();info();view='';dirty=true}
 $('file').onchange=async e=>{const no=[];for(const f of e.target.files){const k=/nocomunican/i.test(f.name)?'com':/estadoscruces/i.test(f.name)?'ave':null;if(!load(await f.text(),k))no.push(f.name)}$('aviso').textContent=no.length?'No reconozco este contenido: '+no.join(', ')+'. Si el fichero está vacío, no hay incidencias.':'';show()};
 // Con config.json hay datos que se renuevan solos: vía servidor.py o, si trae «datos», directos del Ayuntamiento
 const URLS={ave:'estado.xml',com:'nocom.xml',tra:'trafico.xml'};
@@ -220,15 +285,17 @@ $('ley').open=matchMedia('(min-width:760px)').matches;
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zr').onclick=()=>{dis=0;$('dis').value=0;sel=null;touched=false;info();fit()};
 D.forEach((d,i)=>{if(i){const o=el('option',d);o.value=i;$('dis').append(o)}});
 $('dis').onchange=e=>{dis=+e.target.value;sel=null;touched=false;info();fit()};
-$('q').oninput=()=>{const w=plain($('q').value).split(/\s+/).filter(Boolean),h=$('hits');h.replaceChildren();h.hidden=!w.length;if(!w.length)return;const m=N.filter(n=>w.every(k=>n.pl.includes(k)));for(const n of m.slice(0,40)){const b=el('button',nice(n.name)+' ('+D[n.d]+')');b.onclick=()=>{h.hidden=true;$('q').blur();go(n)};h.append(b)}if(!m.length)h.append(el('p','Ningún cruce con ese nombre. Prueba con una sola palabra de la calle.'));if(m.length>40)h.append(el('p',`Hay ${m.length}. Añade la calle que cruza para acotar.`))};
+$('q').oninput=()=>{const w=plain($('q').value).split(/\s+/).filter(Boolean),h=$('hits');h.replaceChildren();h.hidden=!w.length;if(!w.length)return;const m=N.filter(n=>w.every(k=>n.pl.includes(k)));for(const n of m.slice(0,40))h.append(fila(nice(n.name),D[n.d],()=>{h.hidden=true;go(n)}));if(!m.length)h.append(el('p','Ningún cruce con ese nombre. Prueba con una sola palabra de la calle.'));if(m.length>40)h.append(el('p',`Hay ${m.length}. Añade la calle que cruza para acotar.`))};
 $('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};
+// flechas para recorrer los resultados y Entrar para abrir el primero
+$('q').parentElement.addEventListener('keydown',e=>{const B=[...$('hits').querySelectorAll('button')],i=B.indexOf(document.activeElement);if($('hits').hidden||!B.length)return;if(e.key=='Enter'&&i<0)B[0].click();else if(e.key=='ArrowDown')B[Math.min(i+1,B.length-1)].focus();else if(e.key=='ArrowUp')(i>0?B[i-1]:$('q')).focus();else return;e.preventDefault()});
 addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
 const P=new Map();let moved=0,pd=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.onpointerdown=e=>{$('hits').hidden=true;try{cv.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,at(e));if(P.size==1)moved=0;pd=0};
-cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size==1){X-=(n[0]-o[0])/z;Y-=(n[1]-o[1])/z;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}P.set(e.pointerId,n);if(P.size==2){moved=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}if(moved>6)touched=true;dirty=true};
-cv.onpointerup=e=>{if(!P.delete(e.pointerId))return;pd=0;if(moved<7&&!P.size){const[x,y]=at(e);let b=null,m=28;for(const n of N){if(dis&&n.d!=dis)continue;const d=Math.hypot((n.x-X)*z-x,(n.y-Y)*z-y);if(d<m){m=d;b=n}}if(b){sel=b;touched=true;info();dirty=true}}};
+cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size==1){X-=(n[0]-o[0])/z;Y-=(n[1]-o[1])/z;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}P.set(e.pointerId,n);if(P.size==2){moved=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}if(moved>6)touched=true;mov=performance.now();dirty=true};
+cv.onpointerup=e=>{if(!P.delete(e.pointerId))return;pd=0;if(moved<7&&!P.size){const[x,y]=at(e);let b=null,m=28;for(const n of N){if(dis&&n.d!=dis)continue;const d=Math.hypot((n.x-X)*z-x,(n.y-Y)*z-y);if(d<m){m=d;b=n}}for(const o of O){if(dis&&o.d!=dis)continue;const d=Math.hypot((o.x-X)*z-x,(o.y-Y)*z-y);if(d<m){m=d;b=o.n||o}}if(b){sel=b;touched=true;info();dirty=true}}};
 cv.onpointercancel=e=>{P.delete(e.pointerId);pd=0;moved=99};
-cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...at(e))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();mov=performance.now();zoom(Math.exp(-e.deltaY*.0015),...at(e))},{passive:false});
 cv.onkeydown=e=>{const m={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(m){X+=m[0]/z;Y+=m[1]/z}else if(e.key=='+')zoom(1.6);else if(e.key=='-')zoom(1/1.6);else return;e.preventDefault();touched=true;dirty=true};
 const ro=new ResizeObserver(size);ro.observe(cv);
 const mo=new MutationObserver(colors);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
@@ -237,6 +304,7 @@ const mo=new MutationObserver(colors);mo.observe(document.documentElement,{attri
  csv(b).forEach(addRoad);S.sort((p,q)=>p.c-q.c||q.len-p.len);
  $('msg').remove();colors();info();size();fit();document.fonts?.ready.then(()=>{S.forEach(s=>s.w=0);view='';dirty=true});
  let last=0;(function loop(t){if(dirty){dirty=false;draw()}if(live&&t-last>250){last=t;tick()}requestAnimationFrame(loop)})(0);
+ fetch('puntos-madrid.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{puntos(t);if(!sel||!sel.suelto)info()}).catch(()=>console.warn('Sin los puntos de OpenStreetMap: solo se ven los cruces'));
  await server()}catch(e){$('msg').textContent='No se ha podido cargar el mapa. Recarga la página.';console.error(e)}})();
 }
 </script></body></html>

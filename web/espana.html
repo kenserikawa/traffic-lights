@@ -1,61 +1,95 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Semáforos de España</title>
 <meta name="claude:search" content="Mapa interactivo de los semáforos de España: 102.903 puntos de OpenStreetMap en 1.183 municipios e inventarios oficiales de 12 territorios, como Barcelona, València o Zaragoza. Se busca cualquier municipio, se filtra por comunidad y al acercarse cada punto muestra un ciclo de colores simulado. Mapa de puntos sobre el contorno de las provincias, en claro u oscuro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#e6e7e3,#151716);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#fff,#3a3f3c);--edge:light-dark(#c3c6be,#0c0d0c);--fast:light-dark(#b9c6d4,#4d5a68);--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--o:light-dark(#d8590a,#ff8a3c);--land:light-dark(#f3f3ef,#232625);--sea:light-dark(#d3dde4,#101416);--off:light-dark(#191b1a,#fff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#fff,#0e100f);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#fff,#3a3f3c);--edge:light-dark(#c3c6be,#0c0d0c);--fast:light-dark(#b9c6d4,#4d5a68);--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--o:light-dark(#d8590a,#ff8a3c);--land:light-dark(#fff,#1b1d1c);--sea:light-dark(#e6e7e5,#0a0b0a);--off:light-dark(#191b1a,#fff);--inv:light-dark(#000,#fff);--alza:light-dark(#000,#0e100f);--field:light-dark(#eff1ee,#2a2d2b);--press:light-dark(#e2e5e0,#363a37);--hair:light-dark(#191b1a1f,#ffffff1f);--lift:0 0 0 1px light-dark(#191b1a14,#ffffff24),0 2px 8px light-dark(#191b1a24,#0008);--rad:8px;--caja:#111312;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px}
-button{cursor:pointer;font-weight:600}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button,input,select{font:inherit;color:inherit;background:var(--field);border:0;border-radius:var(--rad);min-height:44px;padding:6px 12px}
+button{cursor:pointer;font-weight:600;transition:background-color .12s;touch-action:manipulation}
+button:active{background:var(--press)}
+@media(hover:hover){button:hover,select:hover{background:var(--press)}}
+input::placeholder{color:var(--soft);opacity:1}
+h1,h2,p{text-wrap:pretty}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* selector propio: la flecha sale de una máscara para que siga el color del tema */
+.sel{position:relative;display:block}.sel select{appearance:none;width:100%;padding-right:34px;text-overflow:ellipsis;cursor:pointer;font-weight:600}
+.sel::after,summary::after{content:"";width:18px;height:18px;background:currentColor;mask:var(--chev) center/contain no-repeat;flex:none;pointer-events:none}
+.sel::after{position:absolute;right:10px;top:calc(50% - 9px)}
+summary{list-style:none;cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;border-radius:var(--rad)}
+summary::-webkit-details-marker{display:none}summary::after{margin-left:auto;transition:transform .15s}details[open]>summary::after{transform:rotate(180deg)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}canvas:focus-visible{outline-offset:-3px}h2:focus{outline:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{padding:12px 16px;display:grid;gap:10px;border-bottom:1px solid var(--line);z-index:3;background:var(--bg)}
-h1{font-size:22px;line-height:1.1;font-weight:800;margin:0}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9.5em);gap:8px;position:relative}
-.tools input{width:100%}
-#hits{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px;max-height:46vh;overflow:auto;box-shadow:0 8px 24px #0003}
-#hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}
-#hits p{margin:0;padding:12px}
-@media(min-width:760px){header{grid-template-columns:auto minmax(0,560px);justify-content:space-between;align-items:center}h1{font-size:26px}}
+header{padding:max(8px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));z-index:3;background:var(--bg);box-shadow:0 1px var(--hair)}
+.tit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:18px;line-height:1.2;font-weight:800;margin:0;flex:none}
+.tit .sel{min-width:0}.tit select{background:none;padding-left:8px;text-align:right}.tit .sel::after{right:8px}
+.tools{position:relative;margin-top:4px}
+.tools>.ic{position:absolute;left:12px;top:12px;color:var(--soft);pointer-events:none}
+.tools input{width:100%;padding-left:42px;appearance:none}
+#hits{position:absolute;top:100%;left:0;right:0;margin-top:6px;padding:4px;background:var(--bg);border-radius:var(--rad);max-height:46vh;overflow:auto;box-shadow:var(--lift),0 12px 32px #0003;overscroll-behavior:contain}
+#hits p{margin:0;padding:12px 10px;color:var(--soft);font-size:14px}
+/* filas de lista: nombre a la izquierda, dato a la derecha */
+.fila{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;text-align:left;background:none;font-weight:600;padding:11px 10px;line-height:1.35}
+.fila span{color:var(--soft);font-weight:400;font-size:14px;flex:none;max-width:45%;text-align:right;font-variant-numeric:tabular-nums}
+#hits .fila:focus-visible{outline-offset:-3px}
 </style>
-<header><h1>Semáforos de España</h1>
-<div class="tools"><input id="q" type="search" placeholder="Busca un municipio" aria-label="Busca un municipio" autocomplete="off">
-<select id="com" aria-label="Comunidad autónoma"><option value="">Península y Baleares</option></select><div id="hits" hidden></div></div></header>
+<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<header><div class="tit"><h1>Semáforos de España</h1><span class="sel"><select id="com" aria-label="Comunidad autónoma"><option value="">Comunidades</option></select></span></div>
+<div class="tools"><svg class="ic" aria-hidden="true"><use href="#i-lupa"/></svg><input id="q" type="search" placeholder="Busca un municipio" aria-label="Busca un municipio" autocomplete="off" enterkeyhint="search"><div id="hits" hidden></div></div></header>
 <style>
 main{position:relative;background:var(--map);overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px;line-height:1}
-#modo{position:absolute;left:12px;top:12px;max-width:calc(100% - 84px);font-size:16px;font-weight:600}
-#osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px}#osm a{color:inherit}
-#msg{position:absolute;inset:auto 16px 16px;margin:0;text-align:center;font-weight:600}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.zoom{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:12px;display:grid;gap:8px}
+.zoom div{display:grid;border-radius:var(--rad);box-shadow:var(--lift);background:var(--bg);overflow:hidden}
+.zoom button{width:44px;padding:0;display:grid;place-items:center;background:none;border-radius:0}.zoom button+button{box-shadow:0 -1px var(--hair)}
+.zoom button:active{background:var(--press)}.zoom button:focus-visible{outline-offset:-3px}
+@media(hover:hover){.zoom button:hover{background:var(--field)}}
+#osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px;border-top-left-radius:var(--rad)}#osm a{color:inherit}
+#msg{position:absolute;inset:auto 16px 40px;margin:0;text-align:center;font-weight:600}
+.modo{position:absolute;left:12px;top:12px;max-width:calc(100% - 80px);border-radius:var(--rad);box-shadow:var(--lift)}.modo select{background:var(--bg)}
 </style>
 <main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los semáforos de España. Usa el buscador para llegar a un municipio."></canvas>
-<select id="modo" aria-label="Qué puntos se ven"><option value="osm">Todo el país</option></select>
+<span class="sel modo"><select id="modo" aria-label="Qué puntos se ven"><option value="osm">Todo el país</option></select></span>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, IGN</div>
-<div class="zoom"><button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button><button id="zr" aria-label="Ver todo el país" style="font-size:14px">Todo</button></div>
+<div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="zr" aria-label="Ver todo el país" title="Ver todo el país"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
 <p id="msg" role="status">Cargando los semáforos de España…</p></main>
 <style>
-footer{border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:48vh;overflow:auto;z-index:2;background:var(--bg)}
-footer h2{font-size:19px;line-height:1.2;margin:0;font-weight:800}
-footer p{margin:4px 0 0;font-size:14px;color:var(--soft)}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
-.ph{display:grid;gap:8px;margin-top:10px;max-width:760px}
-.ph div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center}
-.ph i{width:22px;height:22px;border-radius:50%}
-.ph span:last-child{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.ph .bar{display:flex;height:8px;grid-column:2/-1;gap:0;position:relative;align-items:stretch}
-.bar b{height:100%}.bar u{position:absolute;top:-3px;width:3px;height:14px;background:var(--ink)}
-details{margin-top:8px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px;padding-top:6px}
-details a{color:inherit}
-#file{width:100%}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#info .li{display:block;margin-top:6px;text-align:left;width:100%}#inc button{display:block;margin-top:6px;text-align:left;width:100%}
+footer{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:52vh;overflow:auto;z-index:2;background:var(--bg);box-shadow:0 -1px var(--hair);overscroll-behavior:contain}
+footer h2{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+footer p{margin:6px 0 0;font-size:14px;color:var(--soft);max-width:64ch}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}.top h2{padding-top:4px}
+.top button{width:44px;padding:0;display:grid;place-items:center;flex:none;margin:-6px -6px 0 0;background:none;border-radius:50%}
+.top button:active{background:var(--press)}@media(hover:hover){.top button:hover{background:var(--field)}}
+/* cabeza de semáforo y su ciclo; la caja es negra en los dos temas, como la de la calle */
+.ph{display:grid;gap:14px;margin:14px 0 10px}
+.luz{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center}
+.cab{grid-row:1/3;display:grid;gap:3px;padding:4px;border-radius:7px;background:var(--caja);box-shadow:0 0 0 1px light-dark(#0000,#ffffff2e)}
+.cab b{width:14px;height:14px;border-radius:50%;background:#ffffff24;transition:background-color .15s}
+.cab[data-f=r] .r{background:#ff4b3e}.cab[data-f=a] .a{background:#ffbe2b}.cab[data-f=v] .v{background:#2bd675}
+.nom{font-weight:600;line-height:1.25}.est{font-size:14px;color:var(--soft);text-align:right;white-space:nowrap}
+.est b{font-size:20px;line-height:1;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;display:inline-block;min-width:2.6em}
+.bar{grid-column:2/-1;display:flex;gap:2px;height:6px;position:relative;margin-top:8px}
+.bar i{height:100%;background:var(--v)}.bar .a{background:var(--a)}.bar .r{background:color-mix(in srgb,var(--r) 42%,var(--bg))}
+.bar u{position:absolute;top:-5px;width:3px;height:16px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);border-radius:2px}
+details{margin-top:8px;font-size:14px;box-shadow:0 -1px var(--hair)}details .fila{padding:8px 8px 8px 0}
+#info .accion{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;min-height:44px;padding:6px 12px;border-radius:var(--rad);background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;text-align:center}
+#info .accion+.accion{background:var(--field);color:inherit}
+/* en ancho, un panel a la izquierda y el mapa a toda la altura */
+@media(min-width:760px),(orientation:landscape) and (max-height:480px) and (min-width:560px){
+body{grid-template:auto minmax(0,1fr)/clamp(270px,34vw,380px) minmax(0,1fr)}
+header,footer{grid-column:1;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:20px;box-shadow:1px 0 var(--hair)}main{grid-column:2;grid-row:1/3}footer{max-height:none;grid-row:2;padding-top:12px}
+}
+@media(orientation:landscape) and (max-height:480px) and (min-width:560px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tit .sel{flex:1}.tit select{background:var(--field);text-align:left;padding-left:12px}.tit .sel::after{right:10px}.tools{margin-top:8px}}
+@media(min-width:760px) and (min-height:481px){header{padding-top:20px}.tit{flex-wrap:wrap;gap:12px}.tools{margin-top:8px}h1{font-size:22px}.tit .sel{flex:1 1 100%}.tit select{background:var(--field);text-align:left;padding-left:12px}.tit .sel::after{right:10px}footer{padding-top:16px}}
 </style>
 <footer><div id="info"></div></footer>
 <script>
@@ -72,7 +106,7 @@ function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){con
 const rad=()=>Math.max(2,Math.min(8,1.2+z*24)),near=()=>z>=.05;
 /* Simulación: ciclo de 90 s; los puntos a menos de 30 m comparten ciclo y se reparten en dos sentidos */
 function phase(i,ms){const t=((ms/1e3+F0[i]+(K0[i]&1)*45)%90);return t<40?['v',40-t]:t<43?['a',43-t]:['r',90-t]}
-function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
+function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line','inv','alza']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),a=X+W/2/z,b=Y+H/2/z,first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(Mu.length&&(first||!touched))home();else{X=a-W/2/z;Y=b-H/2/z}dirty=true}
 function box(x0,y0,x1,y1,max=.35){z=Math.min(max,(W-32)/Math.max(1,x1-x0),(H-70)/Math.max(1,y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+20)/2/z;dirty=true}
 function home(){if(lay!='osm')return boxOf(0,PX.length);const L=G.filter(g=>com?g.m.c==com:g.m.c!='Canarias');if(L.length)box(Math.min(...L.map(g=>g.b[0])),Math.min(...L.map(g=>g.b[1])),Math.max(...L.map(g=>g.b[2])),Math.max(...L.map(g=>g.b[3])),.1)}
@@ -95,9 +129,11 @@ function draw(){const now=Date.now();cx.clearRect(0,0,W,H);look();const mad=road
 /* Mapa base: teselas de OpenStreetMap, solo las visibles */
 const T=new Map();
 function tile(t,x,y){const k=t+'/'+x+'/'+y;let i=T.get(k);if(!i){i=new Image();i.referrerPolicy='strict-origin-when-cross-origin';i.onload=()=>dirty=true;i.src=tiles.replace('{z}',t).replace('{x}',x).replace('{y}',y);T.set(k,i);if(T.size>400)T.delete(T.keys().next().value)}return i.complete&&i.naturalWidth?i:null}
-function base(){const t=Math.max(10,Math.min(19,Math.round(Math.log2(WD*z/256)))),n=2**t,s=WD/n,a=Math.floor((X-OX)/s),b=Math.floor((X+W/z-OX)/s),c=Math.floor((Y-OY)/s),d=Math.floor((Y+H/z-OY)/s);
+function base(){cx.fillStyle='#f2efe9';cx.fillRect(0,0,W,H);const t=Math.max(10,Math.min(19,Math.round(Math.log2(WD*z/256)))),n=2**t,s=WD/n,a=Math.floor((X-OX)/s),b=Math.floor((X+W/z-OX)/s),c=Math.floor((Y-OY)/s),d=Math.floor((Y+H/z-OY)/s);
  for(let x=a;x<=b;x++)for(let y=c;y<=d;y++){const dx=(OX+x*s-X)*z,dy=(OY+y*s-Y)*z,w=s*z,i=tile(t,x,y);if(i){cx.drawImage(i,dx,dy,w+.6,w+.6);continue}for(let u=1;u<4;u++){const f=2**u,p=T.get((t-u)+'/'+Math.floor(x/f)+'/'+Math.floor(y/f));if(p?.complete&&p.naturalWidth){const q=p.naturalWidth/f;cx.drawImage(p,x%f*q,y%f*q,q,q,dx,dy,w+.6,w+.6);break}}}
- cx.globalAlpha=.3;cx.fillStyle=C.map;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+ // las teselas vienen en color: se pasan a gris, el fondo se lleva a blanco y en oscuro se invierte (en claro, restar o sumar negro no cambia nada)
+ for(const[m,c]of[['saturation','#808080'],['color-dodge','#121212'],['difference',C.inv],['lighter',C.alza]]){cx.globalCompositeOperation=m;cx.fillStyle=c;cx.fillRect(0,0,W,H)}
+ cx.globalCompositeOperation='source-over';cx.globalAlpha=.25;cx.fillStyle=C.map;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
 /* Callejero propio: trazado real de OpenStreetMap, guardado en viario.csv y dibujado por cuadrículas de 1,5 km */
 const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),CW=1500;
 function addRoad([c,t,n,g]){const v=g.split(' ').map(Number),p=[];let lo=0,la=0,a=1e9,b=1e9,d=-1e9,e=-1e9,len=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5);if(p.length)len+=Math.hypot(x-p.at(-1)[0],y-p.at(-1)[1]);p.push([x,y]);a=Math.min(a,x);b=Math.min(b,y);d=Math.max(d,x);e=Math.max(e,y)}
@@ -124,21 +160,29 @@ function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='
 
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b};
 const NAME={v:'Verde',a:'Ámbar',r:'Rojo'};let live=null;
-function top(h,f){const t=el('div',null,'top');t.append(el('h2',h),btn('Cerrar',f));return t}
+const ico=n=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),u=document.createElementNS(N,'use');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);s.append(u);return s};
+const fila=(a,b,f)=>{const e=el('button',a,'fila');if(b)e.append(' ',el('span',b));e.onclick=f;return e};
+function top(h,f){const t=el('div',null,'top'),b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};t.append(el('h2',h),b);return t}
+// lleva el foco a la ficha recién abierta, porque el botón que la abrió desaparece
+function foco(){const h=$('info').querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});document.querySelector('footer').scrollTop=0}
+// un semáforo con su ciclo: tramos = [[fase, segundos]…]
+function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'cab'),s=el('span',null,'est'),q=el('span'),n=el('b'),bar=el('div',null,'bar'),u=el('u');for(const k of ped?'rv':'rav')h.append(el('b',null,k));s.append(q,' ',n);
+ for(const[k,t]of tramos)if(t>0){const i=el('i',null,k);i.style.flex=t+' 1 0';bar.append(i)}bar.append(u);d.append(h,el('span',name,'nom'),s,bar);
+ return{d,pon(k,t,f){h.dataset.f=k;q.textContent=NAME[k];n.textContent=Math.ceil(t)+' s';u.style.left=f*100+'%'}}}
 function info(){const f=$('info');f.replaceChildren();live=null;
  if(sel>=0){const off=lay!='osm',g=off?null:G.find(g=>sel>=g.a&&sel<g.e),t=off?(NM[sel][0]||'Registro municipal'):K0[sel]<2?'Semáforo':'Paso de peatones con semáforo';
   f.append(top(t,()=>{sel=-1;info();dirty=true}),el('p',off?`${LAY[lay][0]}, inventario oficial.${+NM[sel][1]>1?` ${NM[sel][1]} registros en este punto.`:''}`:`${g.m.n}, ${g.m.p}. Punto de OpenStreetMap.`));
-  const w=el('div',null,'ph'),d=el('div'),i=el('i'),c=el('span');d.append(i,el('span','Vehículos'),c);w.append(d);f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));live=[i,c];tick();return}
+  const w=el('div',null,'ph');live=luz('Vehículos',[['v',40],['a',3],['r',47]],90);w.append(live.d);f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
  if(lay!='osm'){const L=LAY[lay];f.append(top(`${L[0]}: ${nf(PX.length)} ${L[2]}`,()=>setLay('osm')),el('p','Inventario oficial. Cada ayuntamiento cuenta cosas distintas, así que no sirve para comparar ciudades ni se suma a OpenStreetMap. Los colores son simulados.'));if(DUDOSA.includes(lay))f.append(el('p','Licencia sin confirmar: no nos consta que estos datos se puedan reutilizar. Consulta a la fuente original antes de usarlos.'));if(lay=='madrid')f.append(link());return}
  if(mun){const n=mun.s+mun.q;f.append(top(mun.n,()=>{mun=null;info()}),el('p',mun.p+(mun.p!=mun.c?', '+mun.c:'')));
   f.append(el('p',n?`${nf(n)} puntos en OpenStreetMap: ${nf(mun.s)} semáforos y ${nf(mun.q)} pasos de peatones con semáforo. Un cruce puede tener varios.`:'OpenStreetMap no tiene ningún semáforo aquí. Puede que no haya o que nadie los haya añadido.'));
-  for(const k in LAY)if(LAY[k][1]==mun.i)f.append(btn('Ver el inventario oficial',()=>setLay(k),'li'));if(mun.i=='28079')f.append(link());return}
+  for(const k in LAY)if(LAY[k][1]==mun.i)f.append(btn('Ver el inventario oficial',()=>setLay(k).then(foco),'accion'));if(mun.i=='28079')f.append(link());return}
  const L=com?G.filter(g=>g.m.c==com):G,n=L.reduce((a,g)=>a+g.e-g.a,0),all=Mu.filter(m=>!com||m.c==com).length;
  f.append(el('h2',`${nf(n)} puntos en ${nf(L.length)} ${L.length==1?'municipio':'municipios'}`),el('p',(all>L.length?`En ${all-L.length==1?'el otro municipio':`los otros ${nf(all-L.length)} municipios`}${com?' de '+com:''} no hay ninguno en OpenStreetMap, lo que no significa que no tengan. `:'')+'Un cruce puede tener varios puntos. Al acercarte verás colores simulados, no el estado real.'));
- const d=el('details');d.append(el('summary','Municipios con más puntos'));for(const g of L.slice(0,15))d.append(btn(`${g.m.n}: ${nf(g.e-g.a)}`,()=>goM(g.m),'li'));d.append(el('p','Depende también de cuánto se haya cartografiado cada ciudad: no es una clasificación real.'));f.append(d)}
-function link(){const a=el('a','Abrir el mapa detallado de Madrid');a.href=madrid;if(madrid.startsWith('http')){a.target='_blank';a.rel='noopener'}a.style.cssText='display:inline-block;padding:12px 0;color:inherit;font-weight:600';return a}
-function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());live[0].style.background=`var(--${k})`;live[1].textContent=NAME[k]+' '+Math.ceil(s)+' s'}
-function goM(m){const f=()=>{mun=m;sel=-1;touched=true;info();size();const g=G.find(g=>g.m==m);if(g&&g.e-g.a>1)boxOf(g.a,g.e);else if(m.x!=null)box(m.x-1500,m.y-1500,m.x+1500,m.y+1500);touched=true};lay=='osm'?f():setLay('osm').then(f)}
+ const d=el('details');d.append(el('summary','Municipios con más puntos'));for(const g of L.slice(0,15))d.append(fila(g.m.n,nf(g.e-g.a),()=>goM(g.m)));d.append(el('p','Depende también de cuánto se haya cartografiado cada ciudad: no es una clasificación real.'));f.append(d)}
+function link(){const a=el('a','Abrir el mapa detallado de Madrid');a.href=madrid;if(madrid.startsWith('http')){a.target='_blank';a.rel='noopener'}a.className='accion';return a}
+function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());live.pon(k,s,({v:40,a:43,r:90}[k]-s)/90)}
+function goM(m){const f=()=>{mun=m;sel=-1;touched=true;info();size();const g=G.find(g=>g.m==m);if(g&&g.e-g.a>1)boxOf(g.a,g.e);else if(m.x!=null)box(m.x-1500,m.y-1500,m.x+1500,m.y+1500);touched=true;foco()};lay=='osm'?f():setLay('osm').then(f)}
 const base0={};
 async function setLay(k){if(k!='osm'&&!OF){$('modo').disabled=true;try{OF={};for(const[c,n,r,lo,la]of csv(await get('oficial.csv')))(OF[c]??=[]).push([n,r,px(+lo),py(+la)])}catch{OF=null;$('modo').value=lay;$('info').prepend(el('p','No se ha podido cargar el inventario. Prueba otra vez.'));return}finally{$('modo').disabled=false}}
  lay=k;$('modo').value=k;sel=-1;mun=null;com='';$('com').value='';touched=false;view='';
@@ -147,8 +191,11 @@ async function setLay(k){if(k!='osm'&&!OF){$('modo').disabled=true;try{OF={};for
 $('zi').onclick=()=>zoom(1.8);$('zo').onclick=()=>zoom(1/1.8);$('zr').onclick=()=>setLay('osm');
 for(const k in LAY){const o=el('option','Oficial: '+LAY[k][0]);o.value=k;$('modo').append(o)}$('modo').onchange=e=>setLay(e.target.value);
 $('com').onchange=async e=>{const v=e.target.value;if(lay!='osm')await setLay('osm');com=v;$('com').value=v;mun=null;sel=-1;touched=false;info();size();home()};
-$('q').oninput=()=>{const w=plain($('q').value.trim()),h=$('hits');h.replaceChildren();h.hidden=!w;if(!w)return;const L=Mu.filter(m=>m.k.includes(w)).sort((a,b)=>(b.k==w)-(a.k==w)||b.k.startsWith(w)-a.k.startsWith(w)||b.s+b.q-a.s-a.q);for(const m of L.slice(0,30))h.append(btn(`${m.n} (${m.p}): ${nf(m.s+m.q)}`,()=>{h.hidden=true;$('q').blur();goM(m)}));if(!L.length)h.append(el('p','Ningún municipio con ese nombre.'));if(L.length>30)h.append(el('p',`Hay ${nf(L.length)}. Escribe algo más para acotar.`))};
-$('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
+$('q').oninput=()=>{const w=plain($('q').value.trim()),h=$('hits');h.replaceChildren();h.hidden=!w;if(!w)return;const L=Mu.filter(m=>m.k.includes(w)).sort((a,b)=>(b.k==w)-(a.k==w)||b.k.startsWith(w)-a.k.startsWith(w)||b.s+b.q-a.s-a.q);for(const m of L.slice(0,30))h.append(fila(m.n,`${m.p}, ${nf(m.s+m.q)}`,()=>{h.hidden=true;goM(m)}));if(!L.length)h.append(el('p','Ningún municipio con ese nombre.'));if(L.length>30)h.append(el('p',`Hay ${nf(L.length)}. Escribe algo más para acotar.`))};
+$('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};
+// flechas para recorrer los resultados y Entrar para abrir el primero
+$('q').parentElement.addEventListener('keydown',e=>{const B=[...$('hits').querySelectorAll('button')],i=B.indexOf(document.activeElement);if($('hits').hidden||!B.length)return;if(e.key=='Enter'&&i<0)B[0].click();else if(e.key=='ArrowDown')B[Math.min(i+1,B.length-1)].focus();else if(e.key=='ArrowUp')(i>0?B[i-1]:$('q')).focus();else return;e.preventDefault()});
+addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
 const P=new Map();let moved=0,pd=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.onpointerdown=e=>{$('hits').hidden=true;try{cv.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,at(e));if(P.size==1)moved=0;pd=0};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size==1){X-=(n[0]-o[0])/z;Y-=(n[1]-o[1])/z;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}P.set(e.pointerId,n);if(P.size==2){moved=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}if(moved>6)touched=true;dirty=true};

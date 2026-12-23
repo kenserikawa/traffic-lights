@@ -5,6 +5,9 @@ El navegador pide los XML directamente al Ayuntamiento, que permite leerlos desd
 import json, shutil, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from servidor import puntos_madrid
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 BASE = "https://informo.madrid.es/informo/tmadrid/"
 CONFIG = {
@@ -24,5 +27,6 @@ salida.mkdir(parents=True)
 for nombre in FICHEROS:
     shutil.copy(WEB / nombre, salida / nombre)
 shutil.copy(WEB / "viario.csv", salida / "viario-madrid.csv")
+(salida / "puntos-madrid.csv").write_bytes(puntos_madrid())
 (salida / "config.json").write_text(json.dumps(CONFIG, indent=2), encoding="utf-8")
-print(f"{len(FICHEROS) + 2} ficheros en {salida}")
+print(f"{len(FICHEROS) + 3} ficheros en {salida}")

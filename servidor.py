@@ -29,6 +29,11 @@ def dato(ruta):
             cache[ruta] = (time.time(), xml or b"<vacio/>")
         return cache[ruta][1]
 
+def puntos_madrid():
+    """La cabecera y la fila de Madrid de puntos.csv, para que su mapa no descargue los de todo el país."""
+    with open(os.path.join(AQUI, "puntos.csv"), "rb") as f:
+        return b"".join(l for l in f if l.startswith((b"ine,", b"28079,")))
+
 class Mapa(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         ruta = self.path.split("?")[0]
@@ -37,6 +42,8 @@ class Mapa(http.server.BaseHTTPRequestHandler):
                 return self.envia(200, dato(ruta), "text/xml", "")
             if ruta == "/config.json":
                 return self.envia(200, json.dumps({"servidor": True, "teselas": TESELAS}).encode(), "application/json")
+            if ruta == "/puntos-madrid.csv":
+                return self.envia(200, puntos_madrid(), "text/csv")
             if ruta in FICHEROS:
                 nombre, tipo = FICHEROS[ruta]
                 with open(os.path.join(AQUI, nombre), "rb") as f:
