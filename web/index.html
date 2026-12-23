@@ -42,7 +42,7 @@ h1{font-size:18px;line-height:1.2;font-weight:800;margin:0;flex:none}
 .fila span{color:var(--soft);font-weight:400;font-size:14px;flex:none;max-width:45%;text-align:right;font-variant-numeric:tabular-nums}
 #hits .fila:focus-visible{outline-offset:-3px}
 </style>
-<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-yo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-ave" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke-width="3.5"/></symbol><symbol id="i-com" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-width="3.5"/></symbol><symbol id="i-tra" viewBox="0 0 24 24"><path d="M3 12h18" stroke-width="5"/></symbol><symbol id="i-sem" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol></svg>
+<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-yo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-baja" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-ave" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke-width="3.5"/></symbol><symbol id="i-com" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-width="3.5"/></symbol><symbol id="i-tra" viewBox="0 0 24 24"><path d="M3 12h18" stroke-width="5"/></symbol><symbol id="i-sem" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol></svg>
 <header><div class="tit"><h1>Semáforos de Madrid</h1><span class="sel"><select id="dis" aria-label="Distrito"><option value="0">Todo Madrid</option></select></span></div>
 <div class="tools"><svg class="ic" aria-hidden="true"><use href="#i-lupa"/></svg><input id="q" type="search" placeholder="Busca una calle" aria-label="Busca una calle" autocomplete="off" enterkeyhint="search"><div id="hits" hidden></div></div></header>
 <style>
@@ -78,6 +78,10 @@ footer p{margin:6px 0 0;font-size:14px;color:var(--soft);max-width:64ch}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:start}.top h2{padding-top:4px}
 .top button{width:44px;padding:0;display:grid;place-items:center;flex:none;margin:-6px -6px 0 0;background:none;border-radius:50%}
 .top button:active{background:var(--press)}@media(hover:hover){.top button:hover{background:var(--field)}}
+/* en móvil el panel se pliega y deja solo el título */
+.top>span{display:flex;flex:none;margin:-6px -6px 0 0}.top span button{margin:0}
+.top .pli{display:none}.estrecho .top .pli{display:grid}.pli .ic{transition:transform .15s}.plegado .pli .ic{transform:rotate(180deg)}
+.plegado footer>:not(#info),.plegado #info>:not(.top){display:none}.plegado footer{padding-top:10px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
 /* cabeza de semáforo y su ciclo; la caja es negra en los dos temas, como la de la calle */
 .ph{display:grid;gap:14px;margin:14px 0 10px}
 .luz{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center}
@@ -277,7 +281,12 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 const LEV=['fluido','lento','retenciones','congestión'],NAME={v:'Verde',a:'Ámbar',r:'Rojo'};let live=null;
 const ico=n=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),u=document.createElementNS(N,'use');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);s.append(u);return s};
 const fila=(a,b,f)=>{const e=el('button',a,'fila');if(b)e.append(' ',el('span',b));e.onclick=f;return e};
-function top(h,f){const t=el('div',null,'top'),b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};t.append(el('h2',h),b);return t}
+// panel plegable en móvil: el resumen empieza plegado y la ficha de un semáforo, abierta
+const ANCHO=matchMedia('(min-width:760px),(orientation:landscape) and (max-height:480px) and (min-width:560px)');let plegado=true,conFicha=false;
+function pliega(){const c=document.body.classList,p=plegado&&!ANCHO.matches,b=$('info').querySelector('.pli');c.toggle('estrecho',!ANCHO.matches);c.toggle('plegado',p);if(b){b.setAttribute('aria-expanded',!p);b.setAttribute('aria-label',p?'Mostrar detalles':'Ocultar detalles')}}
+ANCHO.addEventListener('change',pliega);
+function top(h,f){const t=el('div',null,'top'),s=el('span'),p=el('button',null,'pli');p.append(ico('baja'));p.onclick=()=>{plegado=!plegado;pliega()};s.append(p);
+ if(f){const b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};s.append(b)}t.append(el('h2',h),s);return t}
 // lleva el foco a la ficha recién abierta, porque el botón que la abrió desaparece
 function foco(){const h=$('info').querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});document.querySelector('footer').scrollTop=0}
 // un semáforo con su ciclo: tramos = [[fase, segundos]…]
@@ -286,8 +295,9 @@ function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'c
  return{d,pon(k,t,f){h.dataset.f=k;q.textContent=NAME[k];n.textContent=Math.ceil(t)+' s';u.style.left=f*100+'%'}}}
 const dato=(s,b,x,c)=>{const d=el('div',null,'dato '+(c||'')),q=el('div');q.append(el('b',b));if(x)q.append(el('span',x));d.append(s,q);return d};
 const cuenta=(s,q)=>{const m=n=>n.toLocaleString('es-ES',{useGrouping:'always'});return[s&&`${m(s)} ${s==1?'semáforo':'semáforos'}`,q&&`${m(q)} ${q==1?'paso':'pasos'} de peatones con semáforo`].filter(Boolean).join(' y ')};
-function info(){const f=$('info');f.replaceChildren();live=null;document.body.classList.toggle('ficha',!!sel);
- if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Los colores de los semáforos son simulados: no hay datos públicos de su estado real. Toca uno para ver el ciclo de su cruce.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
+function info(){const f=$('info');f.replaceChildren();live=null;document.body.classList.toggle('ficha',!!sel);if(conFicha!=!!sel){conFicha=!!sel;plegado=!sel}try{pinta(f)}finally{pliega()}}
+function pinta(f){
+ if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(top(n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Los colores de los semáforos son simulados: no hay datos públicos de su estado real. Toca uno para ver el ciclo de su cruce.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
  if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''}`));const w=el('div',null,'ph'),m=plano(sel),p=plan(m),l=luz(nombre(m,sel.eje),tramosDe(p,sel.eje),p.c);w.append(l.d);live=[[sel.eje,l]];live.c=p.c;f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
  f.append(top(nice(sel.name),()=>{sel=null;info();dirty=true}),el('p',`${D[sel.d]}, cruce ${sel.id}. `+(sel.date.endsWith('1900')?'Sin fecha de instalación fiable.':'Instalado el '+sel.date+'.')+(sel.con?.some(Boolean)?` En OpenStreetMap: ${cuenta(...sel.con)}.`:'')));
  if(bad.has(sel)){f.append(dato(ico('ave'),'Avería real',bad.get(sel),'aviso'));return}

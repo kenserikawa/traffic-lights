@@ -48,14 +48,18 @@ try:
         except OSError: time.sleep(.1)
     with sync_playwright() as p:
         nav = p.chromium.launch()
-        def abre(ruta, ancho, tema="light", servidor=True, xml={}):
+        def abre(ruta, ancho, tema="light", servidor=True, xml={}, desplegar=True):
             g = nav.new_page(viewport={"width": ancho, "height": 760}, color_scheme=tema)
             g.on("pageerror", lambda e: comprueba(f"error de JavaScript en {ruta}: {e}", False))
             g.route("**/fonts.g*/**", lambda r: r.abort())
             g.route("**/tile.openstreetmap.org/**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
             if not servidor: g.route("**/config.json", lambda r: r.fulfill(status=404))
             for n in xml: g.route(f"**/{n}.xml", lambda r: r.fulfill(body=xml[r.request.url.split("/")[-1][:-4]], content_type="text/xml; charset=utf-8"))
-            g.goto(U + ruta); g.wait_for_selector("#msg", state="detached"); g.wait_for_timeout(1200); return g
+            g.goto(U + ruta); g.wait_for_selector("#msg", state="detached"); g.wait_for_timeout(1200)
+            if desplegar: despliega(g)
+            return g
+        def despliega(g):
+            if g.evaluate("document.body.classList.contains('plegado')"): g.click("#info .pli"); g.wait_for_timeout(300)
         def busca(g, q): g.fill("#q", q); g.locator("#hits button").first.click(); g.wait_for_timeout(700)
 
         teselas = []; nav_teselas = lambda r: teselas.append(r.url) if "tile." in r.url else None
@@ -79,7 +83,7 @@ try:
         comprueba("Madrid: todos los controles miden 44 px o más", g.evaluate(CHICOS) == 0)
         g.fill("#q", "goya"); g.keyboard.press("ArrowDown"); g.keyboard.press("ArrowDown"); segundo = g.evaluate("document.activeElement==document.querySelectorAll('#hits button')[1]")
         g.keyboard.press("Enter"); comprueba("Madrid, teclado: flechas y Entrar abren la ficha y le dan el foco", segundo and g.evaluate("document.activeElement.tagName") == "H2" and not g.is_visible("#hits"))
-        g.get_by_role("button", name="Cerrar").click(); comprueba("Madrid: al cerrar la ficha vuelve el estado de los datos", g.evaluate("document.activeElement.id") == "map" and g.is_visible("#inc"))
+        g.get_by_role("button", name="Cerrar").click(); foco = g.evaluate("document.activeElement.id"); despliega(g); comprueba("Madrid: al cerrar la ficha vuelve el estado de los datos", foco == "map" and g.is_visible("#inc"))
         g = abre("/", 390, xml={"estado": real("EstadosCruces.xml"), "nocom": real("CrucesNoComunican.xml"), "trafico": real("pm.xml")}); pie = g.text_content("#inc")
         comprueba("Madrid, XML reales: todo situado", "Averías: 1 " in pie and "Sin conexión: 2 " in pie and "Sin situar" not in pie)
         comprueba("Madrid, XML reales: tráfico", re.search(r"Tráfico: 4\.\d{3} medidores", pie))
@@ -174,6 +178,16 @@ try:
         comprueba("España: 102.903 puntos", "102.903 puntos en 1.183 municipios" in g.inner_text("#info"))
         g.screenshot(path=CAP/"espana.png")
         comprueba("España: el filtro de comunidad se lee entero", g.evaluate("(()=>{const s=document.querySelector('#com'),e=document.createElement('span');e.style.cssText='position:absolute;font:'+getComputedStyle(s).font;e.textContent=s.selectedOptions[0].text;document.body.append(e);const c=getComputedStyle(s),w=e.offsetWidth;e.remove();return w<=s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)})()"))
+        # panel plegable en móvil
+        esp = g
+        for ruta, texto in (("/", "simulados"), ("/espana", "Al acercarte")):
+            g = abre(ruta, 390, servidor=False, desplegar=False); alto = lambda: g.locator("footer").bounding_box()["height"]; a = alto(); m = g.locator("#map").bounding_box()["height"]
+            comprueba(f"Móvil {ruta}: el panel empieza plegado y deja el título ({a:.0f} px)", a < 90 and g.is_visible("#info h2") and texto not in g.inner_text("#info"))
+            comprueba(f"Móvil {ruta}: plegado, sigue diciendo que el color es simulado", "simulado" in g.inner_text("main"))
+            g.click("#info .pli"); g.wait_for_timeout(300)
+            comprueba(f"Móvil {ruta}: al tocarlo se despliega y al repetir se pliega", texto in g.inner_text("#info") and g.locator("#map").bounding_box()["height"] < m and (g.click("#info .pli"), alto() == a)[1])
+            g = abre(ruta, 1200, servidor=False, desplegar=False); comprueba(f"Ancho {ruta}: el panel no se pliega", texto in g.inner_text("#info") and not g.is_visible("#info .pli"))
+        g = esp
         # turnos de España: reglas en casos simples y fichero completo
         sys.path.insert(0, str(RAIZ/"scripts")); import preparar_turnos as pt
         def T(*L): return pt.turnos([(i, x, y, [(n, 3, False, math.radians(a))]) for i, (x, y, n, a) in enumerate(L)], 0, 0)[1]

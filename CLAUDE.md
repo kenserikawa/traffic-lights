@@ -30,6 +30,7 @@ Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TE
 ## Interfaz
 
 - En móvil: cabecera, mapa y ficha apilados. Desde 760 px (o con el móvil en horizontal), panel a la izquierda y mapa a toda la altura. Nada tapa el mapa salvo la leyenda y el zoom, así que `fit()` y `go()` no compensan paneles.
+- En móvil el panel de abajo se pliega y deja el título (`pliega()`): el resumen empieza plegado y la ficha de un semáforo, abierta. Plegado, el aviso de color simulado sigue en el mapa: en la leyenda (Madrid) o junto a la atribución (España).
 - Color con sentido: rojo, ámbar y verde solo para la fase; azules, naranja y rojo para el tráfico. Los controles son neutros (`--field`, `--press`), sin bordes; lo que flota sobre el mapa lleva `--lift`.
 - `luz()` dibuja la cabeza del semáforo (dos focos para peatones) y su ciclo; `fila()`, las listas; `ico()`, los iconos del `<svg>` del principio. Averiado, sin conexión y semáforo usan el mismo símbolo en el mapa, la leyenda y el pie.
 - El mapa base es siempre blanco o casi negro, también en España: `base()` pasa las teselas a gris y en oscuro las invierte, con modos de mezcla y no con `ctx.filter`, que no va en todos los Safari.

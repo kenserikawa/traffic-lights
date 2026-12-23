@@ -42,7 +42,7 @@ h1{font-size:18px;line-height:1.2;font-weight:800;margin:0;flex:none}
 .fila span{color:var(--soft);font-weight:400;font-size:14px;flex:none;max-width:45%;text-align:right;font-variant-numeric:tabular-nums}
 #hits .fila:focus-visible{outline-offset:-3px}
 </style>
-<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-yo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-yo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-baja" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 <header><div class="tit"><h1>Semáforos de España</h1><span class="sel"><select id="com" aria-label="Comunidad autónoma"><option value="">Comunidades</option></select></span></div>
 <div class="tools"><svg class="ic" aria-hidden="true"><use href="#i-lupa"/></svg><input id="q" type="search" placeholder="Busca un municipio" aria-label="Busca un municipio" autocomplete="off" enterkeyhint="search"><div id="hits" hidden></div></div></header>
 <style>
@@ -60,7 +60,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 </style>
 <main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los semáforos de España. Usa el buscador para llegar a un municipio."></canvas>
 <span class="sel modo"><select id="modo" aria-label="Qué puntos se ven"><option value="osm">Todo el país</option></select></span>
-<div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, IGN</div>
+<div id="osm">Colores simulados · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, IGN</div>
 <div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="yo" aria-label="Ir a mi ubicación" title="Ir a mi ubicación"><svg class="ic" aria-hidden="true"><use href="#i-yo"/></svg></button><button id="zr" aria-label="Ver todo el país" title="Ver todo el país"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
 <p id="pos" role="status"></p>
 <p id="msg" role="status">Cargando los semáforos de España…</p></main>
@@ -71,6 +71,10 @@ footer p{margin:6px 0 0;font-size:14px;color:var(--soft);max-width:64ch}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:start}.top h2{padding-top:4px}
 .top button{width:44px;padding:0;display:grid;place-items:center;flex:none;margin:-6px -6px 0 0;background:none;border-radius:50%}
 .top button:active{background:var(--press)}@media(hover:hover){.top button:hover{background:var(--field)}}
+/* en móvil el panel se pliega y deja solo el título */
+.top>span{display:flex;flex:none;margin:-6px -6px 0 0}.top span button{margin:0}
+.top .pli{display:none}.estrecho .top .pli{display:grid}.pli .ic{transition:transform .15s}.plegado .pli .ic{transform:rotate(180deg)}
+.plegado footer>:not(#info),.plegado #info>:not(.top){display:none}.plegado footer{padding-top:10px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
 /* cabeza de semáforo y su ciclo; la caja es negra en los dos temas, como la de la calle */
 .ph{display:grid;gap:14px;margin:14px 0 10px}
 .luz{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center}
@@ -166,14 +170,20 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 const NAME={v:'Verde',a:'Ámbar',r:'Rojo'};let live=null;
 const ico=n=>{const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),u=document.createElementNS(N,'use');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#i-'+n);s.append(u);return s};
 const fila=(a,b,f)=>{const e=el('button',a,'fila');if(b)e.append(' ',el('span',b));e.onclick=f;return e};
-function top(h,f){const t=el('div',null,'top'),b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};t.append(el('h2',h),b);return t}
+// panel plegable en móvil: el resumen empieza plegado y la ficha de un semáforo, abierta
+const ANCHO=matchMedia('(min-width:760px),(orientation:landscape) and (max-height:480px) and (min-width:560px)');let plegado=true,conFicha=false;
+function pliega(){const c=document.body.classList,p=plegado&&!ANCHO.matches,b=$('info').querySelector('.pli');c.toggle('estrecho',!ANCHO.matches);c.toggle('plegado',p);if(b){b.setAttribute('aria-expanded',!p);b.setAttribute('aria-label',p?'Mostrar detalles':'Ocultar detalles')}}
+ANCHO.addEventListener('change',pliega);
+function top(h,f){const t=el('div',null,'top'),s=el('span'),p=el('button',null,'pli');p.append(ico('baja'));p.onclick=()=>{plegado=!plegado;pliega()};s.append(p);
+ if(f){const b=el('button');b.setAttribute('aria-label','Cerrar');b.append(ico('cerrar'));b.onclick=()=>{f();cv.focus({preventScroll:true})};s.append(b)}t.append(el('h2',h),s);return t}
 // lleva el foco a la ficha recién abierta, porque el botón que la abrió desaparece
 function foco(){const h=$('info').querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});document.querySelector('footer').scrollTop=0}
 // un semáforo con su ciclo: tramos = [[fase, segundos]…]
 function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'cab'),s=el('span',null,'est'),q=el('span'),n=el('b'),bar=el('div',null,'bar'),u=el('u');for(const k of ped?'rv':'rav')h.append(el('b',null,k));s.append(q,' ',n);
  for(const[k,t]of tramos)if(t>0){const i=el('i',null,k);i.style.flex=t+' 1 0';bar.append(i)}bar.append(u);d.append(h,el('span',name,'nom'),s,bar);
  return{d,pon(k,t,f){h.dataset.f=k;q.textContent=NAME[k];n.textContent=Math.ceil(t)+' s';u.style.left=f*100+'%'}}}
-function info(){const f=$('info');f.replaceChildren();live=null;
+function info(){const f=$('info');f.replaceChildren();live=null;if(conFicha!=sel>=0){conFicha=sel>=0;plegado=sel<0}try{pinta(f)}finally{pliega()}}
+function pinta(f){
  if(sel>=0){const off=lay!='osm',g=off?null:G.find(g=>sel>=g.a&&sel<g.e),t=off?(NM[sel][0]||'Registro municipal'):K0[sel]<2?'Semáforo':'Paso de peatones con semáforo';
   f.append(top(t,()=>{sel=-1;info();dirty=true}),el('p',off?`${LAY[lay][0]}, inventario oficial.${+NM[sel][1]>1?` ${NM[sel][1]} registros en este punto.`:''}`:`${g.m.n}, ${g.m.p}. Punto de OpenStreetMap.`));
   const w=el('div',null,'ph'),[,v,c,u,k]=turno(sel);live=luz('Vehículos',[['v',v],['a',3],['r',c-v-3]],c);w.append(live.d);f.append(w,el('p',(k>1?`Turno ${u+1} de ${k} en este cruce: las calles que se cortan no tienen verde a la vez. `:'')+'Color y tiempo simulados, no son el estado real.'));tick();return}
@@ -182,7 +192,7 @@ function info(){const f=$('info');f.replaceChildren();live=null;
   f.append(el('p',n?`${nf(n)} puntos en OpenStreetMap: ${nf(mun.s)} semáforos y ${nf(mun.q)} pasos de peatones con semáforo. Un cruce puede tener varios.`:'OpenStreetMap no tiene ningún semáforo aquí. Puede que no haya o que nadie los haya añadido.'));
   for(const k in LAY)if(LAY[k][1]==mun.i)f.append(btn('Ver el inventario oficial',()=>setLay(k).then(foco),'accion'));if(mun.i=='28079')f.append(link());return}
  const L=com?G.filter(g=>g.m.c==com):G,n=L.reduce((a,g)=>a+g.e-g.a,0),all=Mu.filter(m=>!com||m.c==com).length;
- f.append(el('h2',`${nf(n)} puntos en ${nf(L.length)} ${L.length==1?'municipio':'municipios'}`),el('p',(all>L.length?`En ${all-L.length==1?'el otro municipio':`los otros ${nf(all-L.length)} municipios`}${com?' de '+com:''} no hay ninguno en OpenStreetMap, lo que no significa que no tengan. `:'')+'Un cruce puede tener varios puntos. Al acercarte verás colores simulados, no el estado real.'));
+ f.append(top(`${nf(n)} puntos en ${nf(L.length)} ${L.length==1?'municipio':'municipios'}`),el('p',(all>L.length?`En ${all-L.length==1?'el otro municipio':`los otros ${nf(all-L.length)} municipios`}${com?' de '+com:''} no hay ninguno en OpenStreetMap, lo que no significa que no tengan. `:'')+'Un cruce puede tener varios puntos. Al acercarte verás colores simulados, no el estado real.'));
  const d=el('details');d.append(el('summary','Municipios con más puntos'));for(const g of L.slice(0,15))d.append(fila(g.m.n,nf(g.e-g.a),()=>goM(g.m)));d.append(el('p','Depende también de cuánto se haya cartografiado cada ciudad: no es una clasificación real.'));f.append(d)}
 function link(){const a=el('a','Abrir el mapa detallado de Madrid');a.href=madrid;if(madrid.startsWith('http')){a.target='_blank';a.rel='noopener'}a.className='accion';return a}
 function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());const[,v,c]=turno(sel);live.pon(k,s,({v,a:v+3,r:c}[k]-s)/c)}
