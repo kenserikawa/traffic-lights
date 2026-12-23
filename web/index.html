@@ -281,7 +281,7 @@ const URLS={ave:'estado.xml',com:'nocom.xml',tra:'trafico.xml'};
 async function auto(){await Promise.all(Object.entries(URLS).map(async([k,u])=>{try{const r=await fetch(u,{cache:'no-store'});if(!r.ok||!load((await r.text()).trim()||'<vacio/>',k))throw 0}catch{SRC[k]={...SRC[k],err:true}}}));show()}
 async function server(){try{const r=await fetch('config.json',{cache:'no-store'});if(!r.ok)return;const c=await r.json();if(!c.servidor)return;Object.assign(URLS,c.datos);$('real').hidden=true;info();dirty=true;await auto();setInterval(auto,3e5)}catch{}}
 
-/* Posición del usuario: se pide al abrir y con el botón. No se guarda ni se envía */
+/* Posición del usuario: se pide al abrir y con el botón. La página no la guarda ni la envía */
 let yo=null,avT=0;
 function avisa(t){const p=$('pos');clearTimeout(avT);p.textContent=t;if(t)avT=setTimeout(()=>p.textContent='',6000)}
 function ubica(boton){if(!navigator.geolocation){if(boton)avisa('Este navegador no da la ubicación.');return}

@@ -200,7 +200,7 @@ $('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};
 $('q').parentElement.addEventListener('keydown',e=>{const B=[...$('hits').querySelectorAll('button')],i=B.indexOf(document.activeElement);if($('hits').hidden||!B.length)return;if(e.key=='Enter'&&i<0)B[0].click();else if(e.key=='ArrowDown')B[Math.min(i+1,B.length-1)].focus();else if(e.key=='ArrowUp')(i>0?B[i-1]:$('q')).focus();else return;e.preventDefault()});
 addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
 
-/* Posición del usuario: se pide al abrir y con el botón. No se guarda ni se envía */
+/* Posición del usuario: se pide al abrir y con el botón. La página no la guarda ni la envía, pero al centrarse pide a OpenStreetMap las teselas de esa zona */
 let yo=null,avT=0;
 function avisa(t){const p=$('pos');clearTimeout(avT);p.textContent=t;if(t)avT=setTimeout(()=>p.textContent='',6000)}
 function ubica(boton){if(!navigator.geolocation){if(boton)avisa('Este navegador no da la ubicación.');return}
