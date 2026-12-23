@@ -18,7 +18,7 @@ CONFIG = {
     "madrid": "./",
 }
 # Pages sirve espana.html también como /espana
-FICHEROS = ["index.html", "espana.html", "cruces.csv", "viario.csv", "municipios.csv", "puntos.csv", "limites.csv", "oficial.csv"]
+FICHEROS = ["index.html", "espana.html", "cruces.csv", "viario.csv", "municipios.csv", "puntos.csv", "turnos.csv", "limites.csv", "oficial.csv"]
 
 if len(sys.argv) != 2:
     sys.exit(__doc__)

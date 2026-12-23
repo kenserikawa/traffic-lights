@@ -117,7 +117,7 @@ header,footer{grid-column:1;padding-left:max(20px,env(safe-area-inset-left,0px))
 {
 const $=i=>document.getElementById(i),D=['','Centro','Arganzuela','Retiro','Salamanca','Chamartín','Tetuán','Chamberí','Fuencarral-El Pardo','Moncloa-Aravaca','Latina','Carabanchel','Usera','Puente de Vallecas','Moratalaz','Ciudad Lineal','Hortaleza','Villaverde','Villa de Vallecas','Vicálvaro','San Blas-Canillejas','Barajas'];
 const cv=$('map'),cx=cv.getContext('2d'),RAD=Math.PI/180,TR=6378137*Math.cos(40.42*RAD),merc=la=>Math.log(Math.tan(Math.PI/4+la*RAD/2)),px=lo=>(lo+3.7)*RAD*TR,py=la=>(merc(40.42)-merc(la))*TR;
-let N=[],O=[],S=[],W=0,H=0,z=.02,X=0,Y=0,sel=null,dis=0,bad=new Map(),nocom=new Map(),tra=null,view='',dirty=true,C={},touched=false;
+let N=[],O=[],M=[],S=[],W=0,H=0,z=.02,X=0,Y=0,sel=null,dis=0,bad=new Map(),nocom=new Map(),tra=null,view='',dirty=true,C={},touched=false;
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const nice=s=>s.toLowerCase().replace(/(^|[\s\-(."])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|A)(?= )/g,m=>m.toLowerCase()).replace(/P\.\s?p\b/gi,'P.P');
 function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+=c;i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R.slice(1)}
@@ -128,8 +128,13 @@ const key=s=>plain(s).replace(/^(AVDA?\.?|AV\.|AVENIDA|PSO\.|PASEO|Pº|CTRA\.|CR
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 
 /* Simulación: ciclo según la hora, verde repartido según el tráfico medido y onda verde a 50 km/h en la calle principal */
-function plan(n){const h=new Date().getHours(),c=h<7||h>22?70:(h>6&&h<10)||(h>16&&h<21)?120:90,l=n.ped?7:10,f=Math.round(c*(n.ped?.62:.52))-3,[u,w]=n.car||[],lim=x=>Math.max(12,Math.min(c-l-12,Math.round(x)));let g=f;
- if(u&&w){if(u.y+w.y>.02)g=lim((c-l)*u.y/(u.y+w.y))}else if(u)g=lim(Math.max(f,c*u.y/.9));else if(w)g=lim(Math.min(f,c-l-c*w.y/.9));return{c,g,b:c-g-l}}
+// ciclo de Webster: (1,5 × tiempo perdido + 5) / (1 − suma de cargas), entre lo que piden los verdes mínimos y 120 s
+function webster(n){const k=n.T.length,A=(n.car||[]).filter(Boolean),m=A.length?A.reduce((a,q)=>a+q.y,0)/A.length:0,Y=n.T.reduce((a,_,i)=>a+(n.car?.[i]?.y??m),0),c=!A.length?(k>3?120:90):Y>=1?120:(7.5*k+5)/(1-Y);return Math.min(120,Math.max(17*k+10,60,Math.round(c/10)*10))}
+function plan(n){const h=new Date().getHours(),k=n.T?.length||2,ped=n.ped&&!n.T,c=k>2?webster(n):h<7||h>22?70:(h>6&&h<10)||(h>16&&h<21)?120:90,l=ped?7:10,f=Math.round(c*(ped?.62:.52))-3,[u,w]=n.car||[],lim=x=>Math.max(12,Math.min(c-l-12,Math.round(x)));
+ if(k>2){ // más de dos turnos: 12 s para cada uno y el resto según su carga, como Webster; sin medidor, según el tipo de calle
+  const med=(n.car||[]).filter(Boolean),m=med.length?med.reduce((a,q)=>a+q.y,0)/med.length:1,P=n.T.map((t,i)=>Math.max(.02,n.car?.[i]?.y??m*(t.c<3?1:t.c<4?.8:.5))),s=P.reduce((a,b)=>a+b),R=c-17*k,V=P.map(q=>12+Math.floor(R*q/s));V[P.indexOf(Math.max(...P))]+=c-5*k-V.reduce((a,b)=>a+b);
+  let i=0;return{c,E:V.map(v=>{const e=[i,v,3];i+=v+5;return e})}}
+ let g=f;if(u&&w){if(u.y+w.y>.02)g=lim((c-l)*u.y/(u.y+w.y))}else if(u)g=lim(Math.max(f,c*u.y/.9));else if(w)g=lim(Math.min(f,c-l-c*w.y/.9));return{c,E:[[0,g,3],[g+5,c-g-l,ped?0:3]]}}
 // ¿«PPE. VERGARA» es «Calle del Príncipe de Vergara»? Compara palabras y admite abreviaturas
 const VIA=new Set('CALLE AVENIDA AVDA AVD AV PASEO PSO PO CTRA CRA CRTA CARRETERA CNO CAMINO PLAZA PL PZA GTA GLORIETA C RONDA TRAVESIA DE DEL LA LAS LOS EL Y A PP P'.split(' '));
 const pal=s=>(plain(s).replace(/Pº/g,'').replace(/\d+/g,'').match(/[A-Z]+/g)||[]).filter(w=>!VIA.has(w));
@@ -137,13 +142,11 @@ const abr=(a,b)=>{if(a[0]!=b[0])return false;let i=0;for(const c of b)if(c==a[i]
 function misma(a,b){const u=a.at(-1);return!!u&&u.length>2&&b.some(w=>abr(u,w)||w.length>3&&abr(w,u))&&a.filter(x=>b.some(w=>abr(x,w))).length/a.length>=.6}
 // carga de cada calle del cruce: intensidad entre saturación, del sentido más cargado. [principal, la que cruza]
 function cargas(P){const K=250,I=new Map(),pc=new Map();for(const p of P){if(p.bus||p.mal||!p.calle||p.i<0||!(p.sat>0))continue;const k=Math.floor(p.x/K)+','+Math.floor(p.y/K);I.has(k)?I.get(k).push(p):I.set(k,[p]);if(!pc.has(p.calle))pc.set(p.calle,pal(p.calle))}
- for(const n of N){const V=[];for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const p of I.get((Math.floor(n.x/K)+u)+','+(Math.floor(n.y/K)+v))||[]){const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<=K)V.push([d,p])}V.sort((a,b)=>a[0]-b[0]);
+ for(const n of[...N,...M]){const V=[];for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const p of I.get((Math.floor(n.x/K)+u)+','+(Math.floor(n.y/K)+v))||[]){const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<=K)V.push([d,p])}V.sort((a,b)=>a[0]-b[0]);
   const de=C=>{let r=null;const ya=new Set();for(const[,p]of V){if(!C.some(c=>misma(c,pc.get(p.calle))))continue;const k=p.calle+(p.dir||'');if(ya.has(k))continue;ya.add(k);const y=Math.min(1,p.i/p.sat);if(!r||y>r.y)r={y,calle:p.calle}}return r};
-  const[a,...b]=split(n.name).map(pal);n.car=[a&&de([a]),n.ped?null:de(b)]}}
-function phase(n,ms){const p=plan(n),t=((ms/1e3+n.off)%p.c+p.c)%p.c,{c,g,b}=p,o={p,t};
- // principal: verde g, ámbar 3, rojo resto | secundaria: rojo hasta g+5, verde b, ámbar 3 (peatones: sin ámbar)
- o.a=t<g?['v',g-t]:t<g+3?['a',g+3-t]:['r',c-t];
- const s=g+5;o.b=t<s?['r',s-t]:t<s+b?['v',s+b-t]:!n.ped&&t<s+b+3?['a',s+b+3-t]:['r',c-t+s];return o}
+  const[a,...b]=split(n.name).map(pal);n.car=n.T?n.T.map(t=>de(t.pal)):[a&&de([a]),n.ped?null:de(b)]}}
+// un turno detrás de otro: cada calle tiene su verde y su ámbar, y rojo mientras pasan las demás. E = [inicio, verde, ámbar]
+function phase(n,ms){const p=plan(n),c=p.c,t=((ms/1e3+n.off)%c+c)%c;return{p,t,f:p.E.map(([i,v,a])=>{const q=(t-i+c)%c;return q<v?['v',v-q]:q<v+a?['a',v+a-q]:['r',c-q]})}}
 
 function colors(){const s=getComputedStyle(document.documentElement),e=document.createElement('i');document.body.append(e);for(const k of['t0','t1','t2','t3','e0','e1','e2','e3','off','road','edge','fast','ink','soft','map','yo','v','a','r']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),cxm=X+W/2/z,cym=Y+H/2/z;const first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(N.length&&(first||!touched))fit();else{X=cxm-W/2/z;Y=cym-H/2/z}dirty=true}
@@ -157,18 +160,44 @@ function puntos(t){const K=300,I=new Map();for(const n of N){const k=Math.floor(
  for(const[,cl,,g]of csv(t)){const v=g.split(' ').map(Number);let lo=0,la=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5),o={x,y,suelto:true,paso:cl[i/2]>'b',n:null,d:0,cerca:null};let m=1e9;
   for(let w=1;w<9&&!o.cerca;w+=2)for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)for(const n of I.get((Math.floor(x/K)+a)+','+(Math.floor(y/K)+b))||[]){const d=Math.hypot(n.x-x,n.y-y);if(d<m){m=d;o.cerca=n;o.d=n.d}}
   if(m<=CERCA){o.n=o.cerca;o.n.con[+o.paso]++;o.n.R=Math.max(o.n.R,m)}O.push(o)}}
- ejes();view='';dirty=true}
-// en qué calle está cada punto: la principal del cruce (eje 0) o la que cruza (eje 1), por el nombre de la calle o, si no cuadra, por su dirección
-function ejes(){const por=new Map();for(const o of O){const q=cerca(o.x,o.y);o.u=q?.u;o.eje=null;if(!o.n){o.eje=o.u&&Math.abs(o.u[0])<Math.abs(o.u[1])?1:0;continue}
-  if(!por.has(o.n))por.set(o.n,[]);por.get(o.n).push(o);if(o.n.ped){o.eje=0;continue}
-  const c=pal(q?.l.n||''),[a,...b]=split(o.n.name).map(pal);if(misma(a||[],c))o.eje=0;else if(b.some(w=>misma(w,c)))o.eje=1}
- for(const A of por.values())for(const o of A){if(o.eje!=null)continue;const g=A.find(k=>k.eje!=null&&k.u)||A.find(k=>k.u),cos=g&&o.u?Math.abs(g.u[0]*o.u[0]+g.u[1]*o.u[1]):1;o.eje=cos>.7?g?.eje??0:1-(g?.eje??0);if(!o.u)o.u=g?.u}}
-// un semáforo sin cruce oficial cerca se simula como si fuera uno; el desfase por posición hace que los vecinos vayan a la vez
-const plano=o=>o.n||(o.sim??={ped:false,off:(o.x+o.y)/13.9});
-const faseDe=(o,ms)=>{const f=phase(plano(o),ms);return(o.eje?f.b:f.a)[0]};
+ ejes();if(tra)cargas(tra);view='';dirty=true}
+/* Turnos de cada cruce, sacados del trazado: las calles que se cortan no pueden tener verde a la vez. No basta el nombre oficial, que en una plaza solo dice «Pl. Cristo Rey» */
+const corta=n=>n.replace(/^Calle (?!\d)(de la |de las |de los |del |de )?/,'').replace(/^./,m=>m.toUpperCase()).replace(/^Avenida/,'Av.').replace(/^Paseo/,'P.º'),PLAZA=/^(Plaza|Glorieta|Plazuela|Puerta)\b/;
+function ejes(){const K=50,I=new Map(),k=(a,b)=>a+','+b,cel=o=>[Math.floor(o.x/K),Math.floor(o.y/K)],dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const lado=(o,m)=>{const[u,v]=cel(o),R=[];for(let a=u-1;a<=u+1;a++)for(let b=v-1;b<=v+1;b++)for(const p of I.get(k(a,b))||[])if(p!=o&&dist(o,p)<m)R.push(p);return R.sort((p,q)=>dist(o,p)-dist(o,q))};
+ for(const o of O){const q=cerca(o.x,o.y);o.u=q?.u;o.l=q?.l;const c=k(...cel(o));I.has(c)?I.get(c).push(o):I.set(c,[o])}
+ // en los cruces grandes hay semáforos a más de CERCA: se suman si están pegados a otro del mismo cruce
+ for(let i=0;i<3;i++){const A=[];for(const o of O)if(!o.n){const p=lado(o,35).find(p=>p.n&&dist(o,p.n)<120);if(p)A.push([o,p.n])}for(const[o,n]of A){o.n=n;n.con[+o.paso]++;n.R=Math.max(n.R,dist(o,n))}}
+ // los que quedan sin cruce oficial forman los suyos con sus vecinos
+ M=[];for(const o of O){if(o.n||o.sim)continue;const A=[o],m={name:'',ped:false};o.sim=m;for(const p of A)for(const q of lado(p,45))if(!q.n&&!q.sim&&dist(q,o)<120){q.sim=m;A.push(q)}m.x=A.reduce((s,p)=>s+p.x,0)/A.length;m.y=A.reduce((s,p)=>s+p.y,0)/A.length;m.off=(m.x+m.y)/13.9;M.push(m)}
+ const por=new Map();for(const o of O){const n=plano(o);por.has(n)?por.get(n).push(o):por.set(n,[o])}for(const[n,A]of por)turnos(n,A)}
+const plano=o=>o.n||o.sim;
+function turnos(n,A){
+ // eje de una calle, sin sentido, y ángulo entre dos ejes
+ const eje=P=>{let c=0,s=0;for(const o of P){const t=2*Math.atan2(o.u[1],o.u[0]);c+=Math.cos(t);s+=Math.sin(t)}return Math.atan2(s,c)/2},ang=(a,b)=>{const d=Math.abs(a-b)%Math.PI;return Math.min(d,Math.PI-d)/RAD};
+ const G=[],nuevo=(P,nom)=>{const g={P,nom,v:[],e:eje(P)};G.push(g);return g},resto=[],por=new Map();
+ for(const o of A){if(!o.u)continue;const c=o.l.n;if(c&&!PLAZA.test(c))por.has(c)?por.get(c).push(o):por.set(c,[o]);else resto.push(o)}
+ for(const[c,P]of por)nuevo(P,[c]);
+ // comparten turno dos calles si una es la continuación de la otra, a cada lado del cruce, o si son paralelas y no se tocan. Las demás se cortan
+ const hacia=P=>{let x=0,y=0,k=0;for(const o of P){const d=Math.hypot(o.x-n.x,o.y-n.y);if(d>8){x+=(o.x-n.x)/d;y+=(o.y-n.y)/d;k++}}return k?[x/k,y/k]:[0,0]},med=(P,k)=>P.reduce((s,o)=>s+o[k],0)/P.length,une=(a,b)=>{a.P.push(...b.P);a.nom.push(...b.nom);a.v.push(...b.v);a.e=eje(a.P);G.splice(G.indexOf(b),1)};
+ for(const g of G)g.v=[{e:g.e,h:hacia(g.P),x:med(g.P,'x'),y:med(g.P,'y')}];
+ const van=(a,b)=>{const g=ang(a.e,b.e);return g<30&&(Math.hypot(...a.h)>.6&&Math.hypot(...b.h)>.6&&a.h[0]*b.h[0]+a.h[1]*b.h[1]<-.5||g<20&&Math.abs((b.x-a.x)*Math.sin(a.e)-(b.y-a.y)*Math.cos(a.e))>12)};
+ const pares=[];for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i].v[0],b=G[j].v[0];if(van(a,b))pares.push([ang(a.e,b.e),a,b])}
+ for(const[,a,b]of pares.sort((p,q)=>p[0]-q[0])){const u=G.find(g=>g.v.includes(a)),w=G.find(g=>g.v.includes(b));if(u!=w&&u.v.every(p=>w.v.every(q=>van(p,q))))une(u,w)}
+ const junta=()=>{let m=[1e9];for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const d=ang(G[i].e,G[j].e);if(d<m[0])m=[d,G[i],G[j]]}une(m[1],m[2])};while(G.length>6)junta();
+ // calles sin nombre y calzadas de la propia plaza: van con la calle más paralela o, si cortan a todas, en turno propio
+ for(const o of resto){const e=eje([o]),g=G.length&&G.reduce((a,b)=>ang(b.e,e)<ang(a.e,e)?b:a);if(g&&(ang(g.e,e)<40||G.length>5))g.P.push(o);else nuevo([o],o.l.n?[o.l.n]:[])}
+ const of=split(n.name).map(t=>[pal(t),nice(t)]);for(const g of G){g.pal=g.nom.map(pal);g.of=[];of.forEach(([p],i)=>{if(p.length&&g.pal.some(c=>misma(p,c)))g.of.push(i)});g.c=Math.min(...g.P.map(o=>o.l.c));g.pal.push(...g.of.map(i=>of[i][0]))}
+ n.T=null;const uno=G.length<2;
+ if(uno){const i=n.ped?0:Math.min(1,G[0]?.of[0]??0);n.calle=G[0]?.nom[0]&&corta(G[0].nom[0]);for(const o of A)o.eje=i;return}
+ G.sort((a,b)=>(a.of[0]??9)-(b.of[0]??9)||a.c-b.c||b.P.length-a.P.length);
+ G.forEach((g,i)=>{for(const o of g.P)o.eje=i});for(const o of A)if(!o.u)o.eje=A.filter(p=>p.u).reduce((a,b)=>Math.hypot(b.x-o.x,b.y-o.y)<Math.hypot(a.x-o.x,a.y-o.y)?b:a).eje;
+ n.T=G.map(g=>({c:g.c,pal:g.pal,calles:g.nom,nom:[...new Set(g.nom.map(c=>{const i=g.of.find(i=>misma(of[i][0],pal(c)));return i==null?corta(c):of[i][1]}))].join(' / ')||'Vía sin nombre'}))}
+const nombre=(n,i)=>n.T?n.T[i].nom:n.name?[n.s1,n.s2][i]:n.calle||'Vehículos',tramosDe=(p,i)=>{const[a,v,m]=p.E[i];return[['r',a],['v',v],['a',m],['r',p.c-a-v-m]]};
+const faseDe=(o,ms)=>phase(plano(o),ms).f[o.eje][0];
 /* Color simulado de cada punto, el que verían los coches de su calle. En un cruce averiado de verdad no se simula nada */
 function luces(){const r=radio(),ms=Date.now(),F=new Map(),G={ink:[],r:[],a:[],v:[],dim:[]};
- const de=(o,n,e)=>{const x=(o.x-X)*z,y=(o.y-Y)*z;if(x<-9||y<-9||x>W+9||y>H+9)return;if(dis&&o.d!=dis)return G.dim.push([x,y]);if(bad.has(n))return G.ink.push([x,y]);let f=F.get(n);if(!f)F.set(n,f=phase(n,ms));G[(e?f.b:f.a)[0]].push([x,y])};
+ const de=(o,n,e)=>{const x=(o.x-X)*z,y=(o.y-Y)*z;if(x<-9||y<-9||x>W+9||y>H+9)return;if(dis&&o.d!=dis)return G.dim.push([x,y]);if(bad.has(n))return G.ink.push([x,y]);let f=F.get(n);if(!f)F.set(n,f=phase(n,ms));G[f.f[e][0]].push([x,y])};
  for(const o of O)de(o,plano(o),o.eje);
  // un cruce del que OpenStreetMap no tiene semáforos lleva un solo punto, con el color de su calle principal
  for(const n of N)if(!n.con||!(n.con[0]+n.con[1]))if(!nocom.has(n)&&!bad.has(n))de(n,n,0);
@@ -216,7 +245,7 @@ function trafico(cx){if(!TRM.length)return;const w=Math.max(2.2,Math.min(6,1.2+z
  cx.lineJoin='round';cx.lineCap='butt';cx.strokeStyle=C.map;cx.lineWidth=w+1.6;for(const v of V)cx.stroke(v);cx.lineWidth=w;V.forEach((v,i)=>{cx.strokeStyle=C[(i<4?'e':'t')+i%4];cx.stroke(v)})}
 function leyenda(){const s=SRC.tra,m=s?.fecha?.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)/),h=new Date(),hoy=m&&+m[1]==h.getDate()&&+m[2]==h.getMonth()+1&&+m[3]==h.getFullYear();
  $('leyc').hidden=!tra;$('leytx').textContent=(tra?'Tráfico real'+(m?`, medido ${hoy?'':'el '+m.slice(1,4).join('/')+' '}a las ${m[4]}`:''):'Sin datos de tráfico')+(s?.err?'. No se ha podido actualizar.':'')}
-window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),puntos:()=>O.map(o=>({paso:o.paso,cruce:o.n?.id,eje:o.eje,fase:faseDe(o,Date.now()),x:(o.x-X)*z,y:(o.y-Y)*z})),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,...plan(n)}))};
+window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),puntos:()=>O.map(o=>({paso:o.paso,grupo:o.n?o.n.id:'m'+M.indexOf(o.sim),calle:o.l?.n,u:o.u,cruce:o.n?.id,eje:o.eje,fase:faseDe(o,Date.now()),x:(o.x-X)*z,y:(o.y-Y)*z})),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,turnos:plan(n).E,calles:n.T?.map(t=>t.calles),c:plan(n).c}))};
 /* Callejero propio: trazado real de OpenStreetMap, guardado en viario.csv y dibujado por cuadrículas de 1,5 km */
 const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),CW=1500;
 // vista con la que se dibujó la capa y último gesto
@@ -259,18 +288,18 @@ const dato=(s,b,x,c)=>{const d=el('div',null,'dato '+(c||'')),q=el('div');q.appe
 const cuenta=(s,q)=>{const m=n=>n.toLocaleString('es-ES',{useGrouping:'always'});return[s&&`${m(s)} ${s==1?'semáforo':'semáforos'}`,q&&`${m(q)} ${q==1?'paso':'pasos'} de peatones con semáforo`].filter(Boolean).join(' y ')};
 function info(){const f=$('info');f.replaceChildren();live=null;document.body.classList.toggle('ficha',!!sel);
  if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Los colores de los semáforos son simulados: no hay datos públicos de su estado real. Toca uno para ver el ciclo de su cruce.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
- if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''}`));const w=el('div',null,'ph'),p=plan(plano(sel)),l=luz('Vehículos',sel.eje?[['r',p.g+5],['v',p.b],['a',3],['r',p.c-p.g-8-p.b]]:[['v',p.g],['a',3],['r',p.c-p.g-3]],p.c);w.append(l.d);live=[[sel.eje?'b':'a',l]];live.c=p.c;f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
+ if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''}`));const w=el('div',null,'ph'),m=plano(sel),p=plan(m),l=luz(nombre(m,sel.eje),tramosDe(p,sel.eje),p.c);w.append(l.d);live=[[sel.eje,l]];live.c=p.c;f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
  f.append(top(nice(sel.name),()=>{sel=null;info();dirty=true}),el('p',`${D[sel.d]}, cruce ${sel.id}. `+(sel.date.endsWith('1900')?'Sin fecha de instalación fiable.':'Instalado el '+sel.date+'.')+(sel.con?.some(Boolean)?` En OpenStreetMap: ${cuenta(...sel.con)}.`:'')));
  if(bad.has(sel)){f.append(dato(ico('ave'),'Avería real',bad.get(sel),'aviso'));return}
  if(nocom.has(sel))f.append(dato(ico('com'),'Sin conexión con el centro de control',null,'aviso'));
  const w=el('div',null,'ph'),p=plan(sel);live=[];
- [['a',sel.s1,[['v',p.g],['a',3],['r',p.c-p.g-3]]],['b',sel.s2,[['r',p.g+5],['v',p.b],['a',sel.ped?0:3],['r',p.c-p.g-5-p.b-(sel.ped?0:3)]]]].forEach(([k,name,T])=>{const l=luz(name,T,p.c,k=='b'&&sel.ped);w.append(l.d);live.push([k,l])});
- f.append(w,el('p',`Ciclo simulado de ${p.c} segundos. No es el estado real del semáforo. ${reparto(sel)}`));
+ p.E.forEach((_,i)=>{const e=sel.ped&&!sel.T&&i==1,l=luz(nombre(sel,i),tramosDe(p,i),p.c,e);w.append(l.d);live.push([i,l])});
+ f.append(w,el('p',`Ciclo simulado de ${p.c} segundos${p.E.length>2?` en ${p.E.length} turnos, uno por cada grupo de calles que se cortan`:''}. No es el estado real del semáforo. ${reparto(sel)}`));
  if(tra){const q=el('i');q.style.background=`var(--${sel.tr?'t'+sel.tr.v:'road'})`;f.append(dato(q,'Tráfico cercano: '+(sel.tr?LEV[sel.tr.v]:'sin medidor'),sel.tr?`${sel.tr.i>=0?sel.tr.i.toLocaleString('es-ES',{useGrouping:'always'})+' vehículos por hora, ':''}medidor a ${Math.round(sel.tr.m)} metros`:'No hay ninguno a menos de 200 metros'))}
  live.c=p.c;tick()}
-function reparto(n){const[u,w]=n.car||[],k=[u,w].filter(Boolean),h=SRC.tra?.fecha?.match(/ (\d+:\d+)/)?.[1],t=k.map(q=>`${q.calle} al ${Math.round(q.y*100)} % de su capacidad`).join(' y ');
- return!k.length?'Verde con un reparto fijo'+(tra?': no hay medidores que sirvan en sus calles.':'.'):k.length>1?`Verde repartido según el tráfico${h?' de las '+h:''}: ${t}.`:`Verde ajustado solo con ${n.ped?'el tráfico de la calle':'una de las calles'}${h?' a las '+h:''}: ${t}.`}
-function tick(){if(!live||!sel)return;const n=sel.suelto?plano(sel):sel;if(plan(n).c!=live.c)return info();const o=phase(n,Date.now());for(const[k,l]of live)l.pon(...o[k],o.t/o.p.c)}
+function reparto(n){const k=(n.car||[]).filter(Boolean),h=SRC.tra?.fecha?.match(/ (\d+:\d+)/)?.[1],t=k.map(q=>`${q.calle} al ${Math.round(q.y*100)} % de su capacidad`).join(', ').replace(/, ([^,]*)$/,' y $1');
+ return!k.length?'Verde con un reparto fijo'+(tra?': no hay medidores que sirvan en sus calles.':'.'):k.length>1?`Verde repartido según el tráfico${h?' de las '+h:''}: ${t}.`:`Verde ajustado solo con ${n.ped&&!n.T?'el tráfico de la calle':'una de las calles'}${h?' a las '+h:''}: ${t}.`}
+function tick(){if(!live||!sel)return;const n=sel.suelto?plano(sel):sel;if(plan(n).c!=live.c)return info();const o=phase(n,Date.now());for(const[k,l]of live)l.pon(...o.f[k],o.t/o.p.c)}
 
 /* Datos reales. Los XML usan otro código (distrito + número), así que se casa por distrito y nombre completo o, si no, por calles */
 const SRC={},hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});

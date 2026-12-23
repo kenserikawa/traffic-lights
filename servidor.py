@@ -13,7 +13,7 @@ HOST = os.environ.get("HOST", "127.0.0.1")  # pon 0.0.0.0 para abrirlo a tu red
 FICHEROS = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
             "/cruces.csv": ("cruces.csv", "text/csv"), "/viario.csv": ("viario.csv", "text/csv"), "/viario-madrid.csv": ("viario.csv", "text/csv"),
             "/espana": ("espana.html", "text/html"),
-            **{f"/{n}.csv": (f"{n}.csv", "text/csv") for n in ("municipios", "puntos", "limites", "oficial")}}
+            **{f"/{n}.csv": (f"{n}.csv", "text/csv") for n in ("municipios", "puntos", "turnos", "limites", "oficial")}}
 AQUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 cache = {}
 candados = {r: threading.Lock() for r in DATOS}

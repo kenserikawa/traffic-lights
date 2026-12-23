@@ -1,6 +1,6 @@
 """Prueba los dos mapas en un navegador sin internet: datos municipales de ejemplo y mapa base falso.
 Uso: python3 pruebas/probar.py   (capturas en pruebas/capturas/)"""
-import base64, csv, os, re, subprocess, sys, tempfile, time, urllib.request
+import base64, csv, itertools, math, os, re, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
 from playwright.sync_api import sync_playwright
@@ -95,8 +95,8 @@ try:
             g = abre("/", 390, xml={"trafico": medidores(*m)}); return g.evaluate(TRAMOS)["tramos"], g
         C = g.evaluate("semaforos.cruces()"); dos = [c for c in C if c["car"][0] and c["car"][1]]; print("      cruces con dos calles medidas:", len(dos), "· con una:", sum(bool(c["car"][0]) != bool(c["car"][1]) for c in C))
         comprueba("Fase: hay cruces con las dos calles medidas", len(dos) > 500)
-        comprueba("Fase: las fases suman el ciclo y nadie baja de 12 s", all(c["g"] + c["b"] + (7 if c["ped"] else 10) == c["c"] and min(c["g"], c["b"]) >= 12 for c in C))
-        comprueba("Fase: la calle más cargada recibe más verde", all((c["g"] - c["b"]) * (c["car"][0]["y"] - c["car"][1]["y"]) >= 0 for c in dos if c["car"][0]["y"] + c["car"][1]["y"] > .02))
+        comprueba("Fase: las fases suman el ciclo y nadie baja de 12 s", all(sum(v for _, v, _ in c["turnos"]) + (7 if c["turnos"][1][2] == 0 else 5 * len(c["turnos"])) == c["c"] and min(v for _, v, _ in c["turnos"]) >= 12 for c in C))
+        comprueba("Fase: la calle más cargada recibe más verde", all((c["turnos"][0][1] - c["turnos"][1][1]) * (c["car"][0]["y"] - c["car"][1]["y"]) >= 0 for c in dos if c["car"][0]["y"] + c["car"][1]["y"] > .02))
         def cruce(*m):
             """Ficha de Velázquez - Goya con medidores (calle, desplazamiento en metros, intensidad, error) junto al cruce."""
             x, y = next((float(f["utm_x"]), float(f["utm_y"])) for f in filas if re.fullmatch(r"\s*VELAZQUEZ\s*-\s*GOYA\s*", f[NOMBRE]))
@@ -144,6 +144,20 @@ try:
             if k.get("cruce"): porcruce.setdefault(k["cruce"], {}).setdefault(k["eje"], set()).add(k["fase"])
         comprueba("Madrid: cada punto tiene color y los de una calle van a la vez", all(k["fase"] in "rav" for k in q) and all(len(f) == 1 for e in porcruce.values() for f in e.values()))
         comprueba("Madrid: nunca hay verde en las dos calles de un cruce", sum(len(e) == 2 for e in porcruce.values()) > 800 and not any(len(e) == 2 and "r" not in e[0] | e[1] for e in porcruce.values()))
+        # calles de nombre distinto que se cortan a más de 35 grados: nunca comparten turno, en ningún cruce de la ciudad
+        def rumbo(P): t = [2*math.atan2(k["u"][1], k["u"][0]) for k in P]; return math.atan2(sum(map(math.sin, t)), sum(map(math.cos, t)))/2
+        cruza, malas, G = 0, [], {}
+        for k in q:
+            if k.get("calle") and k.get("u") and not re.match(r"(Plaza|Glorieta|Puerta|Plazuela)\b", k["calle"]): G.setdefault(k["grupo"], {}).setdefault(k["calle"], []).append(k)
+        for c, calles in G.items():
+            for a, b in itertools.combinations(calles, 2):
+                d = abs(rumbo(calles[a]) - rumbo(calles[b])) % math.pi
+                if math.degrees(min(d, math.pi - d)) > 35:
+                    cruza += 1
+                    if {k["eje"] for k in calles[a]} & {k["eje"] for k in calles[b]}: malas.append((c, a, b))
+        comprueba(f"Madrid: {cruza} parejas de calles que se cortan y ninguna comparte turno {malas[:3]}", cruza > 2000 and not malas)
+        rey = next(c for c in g.evaluate("semaforos.cruces()") if c["id"] == "208")
+        comprueba("Madrid: la plaza de Cristo Rey tiene cuatro turnos", len(rey["turnos"]) == 4 and any(len(c) == 2 for c in rey["calles"]))
         comprueba("Madrid: la leyenda plegada dice que el color es simulado", not g.is_visible("#leyc") and "color simulado" in g.inner_text("#leyt"))
         comprueba("Madrid: un semáforo sin cruce oficial cerca también se puede tocar", o and "Punto de OpenStreetMap" in g.inner_text("#info") and "simulados" in g.inner_text("#info"))
         g = abre("/", 390, "dark", servidor=False); busca(g, "velazquez goya")
@@ -160,6 +174,17 @@ try:
         comprueba("España: 102.903 puntos", "102.903 puntos en 1.183 municipios" in g.inner_text("#info"))
         g.screenshot(path=CAP/"espana.png")
         comprueba("España: el filtro de comunidad se lee entero", g.evaluate("(()=>{const s=document.querySelector('#com'),e=document.createElement('span');e.style.cssText='position:absolute;font:'+getComputedStyle(s).font;e.textContent=s.selectedOptions[0].text;document.body.append(e);const c=getComputedStyle(s),w=e.offsetWidth;e.remove();return w<=s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)})()"))
+        # turnos de España: reglas en casos simples y fichero completo
+        sys.path.insert(0, str(RAIZ/"scripts")); import preparar_turnos as pt
+        def T(*L): return pt.turnos([(i, x, y, [(n, 3, False, math.radians(a))]) for i, (x, y, n, a) in enumerate(L)], 0, 0)[1]
+        t = T((20, 0, "A", 0), (-20, 0, "A", 0), (0, 20, "B", 90), (0, -20, "B", 90)); comprueba("Turnos: en una cruz, cada calle el suyo", t[0] == t[1] != t[2] == t[3])
+        t = T((20, 0, "A", 0), (-20, 0, "A2", 5), (0, 20, "B", 90), (20, 20, "C", 45)); comprueba("Turnos: la que cambia de nombre sigue junta y las que cortan van aparte", t[0] == t[1] and len({t[0], t[2], t[3]}) == 3)
+        t = T((-25, 0, "A", 0), (-25, 10, "B", 90), (25, 10, "C", 88)); comprueba("Turnos: dos paralelas comparten el suyo", t[1] == t[2] != t[0])
+        def solapan(E): return any(a < c + d and c < a + b for (a, b), (c, d) in itertools.combinations([(i, v + pt.AMBAR) for i, v in E], 2))
+        E = [pt.reparto(c) for k in range(2, 7) for c in itertools.combinations_with_replacement(range(6), k)]
+        comprueba("Turnos: los verdes no se solapan, caben en el ciclo y duran 12 s o más", not any(solapan(e) or min(v for _, v in e) < 12 or e[-1][0] + e[-1][1] + 6 != c for c, e in E))
+        tur, pun = ({r["ine"]: r for r in csv.DictReader(open(RAIZ/"web"/f, newline="", encoding="utf-8"))} for f in ("turnos.csv", "puntos.csv"))
+        comprueba("Turnos: hay uno para cada punto de España", tur.keys() == pun.keys() and all(len(tur[i][k]) == len(pun[i]["clase"]) for i in pun for k in ("inicio", "verde", "turno")))
         busca(g, "valladolid"); comprueba("España: ficha de Valladolid", "3.657 puntos" in g.inner_text("#info"))
         g.select_option("#modo", "barcelona"); g.wait_for_timeout(1500)
         comprueba("España: inventario de Barcelona", "30.954" in g.inner_text("#info"))

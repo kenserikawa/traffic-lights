@@ -102,12 +102,13 @@ const cv=$('map'),cx=cv.getContext('2d'),nf=n=>n.toLocaleString('es-ES',{useGrou
 const LAY={madrid:['Madrid','28079','cruces con semáforo'],barcelona:['Barcelona','08019','posiciones con ópticas de semáforo'],valencia:['València','46250','reguladores'],zaragoza:['Zaragoza','50297','reguladores'],girona:['Girona','17079','símbolos de semáforo en el plano municipal'],pamplona:['Pamplona','31201','semáforos'],malaga:['Málaga','29067','semáforos acústicos (solo esos)'],irun:['Irun','20045','semáforos'],santboi:['Sant Boi','08200','puntos con semáforo'],laspalmas:['Las Palmas','35016','semáforos'],rivas:['Rivas-Vaciamadrid','28123','semáforos'],bizkaia:['Bizkaia','','instalaciones de la red foral']};
 /* La fuente no indica licencia, o no se ha podido confirmar */
 const DUDOSA=['zaragoza','girona','irun','santboi','laspalmas','bizkaia'];
-let W=0,H=0,z=.0005,X=0,Y=0,Mu=[],G=[],B0=[],S=[],lay='osm',mun=null,sel=-1,vis=[],PX=[],PY=[],K0=[],F0=[],NM=null,OF=null,tiles='',view='',dirty=true,touched=false,C={},com='',madrid='https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA',roads=0;
+let W=0,H=0,z=.0005,X=0,Y=0,Mu=[],G=[],B0=[],S=[],lay='osm',mun=null,sel=-1,vis=[],PX=[],PY=[],K0=[],TU=[],NM=null,OF=null,tiles='',view='',dirty=true,touched=false,C={},com='',madrid='https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA',roads=0;
 function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+=c;i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R.slice(1)}
 
 const rad=()=>Math.max(2,Math.min(8,1.2+z*24)),near=()=>z>=.05;
-/* Simulación: ciclo de 90 s; los puntos a menos de 30 m comparten ciclo y se reparten en dos sentidos */
-function phase(i,ms){const t=((ms/1e3+F0[i]+(K0[i]&1)*45)%90);return t<40?['v',40-t]:t<43?['a',43-t]:['r',90-t]}
+/* Simulación: turnos.csv trae de cada punto [inicio del verde, verde, ciclo, turno, turnos], calculados para que no coincidan en verde calles que se cortan (scripts/preparar_turnos.py) */
+const turno=i=>TU[i]||[i*74%90,40,90,0,0];
+function phase(i,ms){const[a,v,c]=turno(i),t=(ms/1e3-a+c)%c;return t<v?['v',v-t]:t<v+3?['a',v+3-t]:['r',c-t]}
 function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line','inv','alza','yo']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),a=X+W/2/z,b=Y+H/2/z,first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(Mu.length&&(first||!touched))home();else{X=a-W/2/z;Y=b-H/2/z}dirty=true}
 function box(x0,y0,x1,y1,max=.35){z=Math.min(max,(W-32)/Math.max(1,x1-x0),(H-70)/Math.max(1,y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+20)/2/z;dirty=true}
@@ -175,7 +176,7 @@ function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'c
 function info(){const f=$('info');f.replaceChildren();live=null;
  if(sel>=0){const off=lay!='osm',g=off?null:G.find(g=>sel>=g.a&&sel<g.e),t=off?(NM[sel][0]||'Registro municipal'):K0[sel]<2?'Semáforo':'Paso de peatones con semáforo';
   f.append(top(t,()=>{sel=-1;info();dirty=true}),el('p',off?`${LAY[lay][0]}, inventario oficial.${+NM[sel][1]>1?` ${NM[sel][1]} registros en este punto.`:''}`:`${g.m.n}, ${g.m.p}. Punto de OpenStreetMap.`));
-  const w=el('div',null,'ph');live=luz('Vehículos',[['v',40],['a',3],['r',47]],90);w.append(live.d);f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
+  const w=el('div',null,'ph'),[,v,c,u,k]=turno(sel);live=luz('Vehículos',[['v',v],['a',3],['r',c-v-3]],c);w.append(live.d);f.append(w,el('p',(k>1?`Turno ${u+1} de ${k} en este cruce: las calles que se cortan no tienen verde a la vez. `:'')+'Color y tiempo simulados, no son el estado real.'));tick();return}
  if(lay!='osm'){const L=LAY[lay];f.append(top(`${L[0]}: ${nf(PX.length)} ${L[2]}`,()=>setLay('osm')),el('p','Inventario oficial. Cada ayuntamiento cuenta cosas distintas, así que no sirve para comparar ciudades ni se suma a OpenStreetMap. Los colores son simulados.'));if(DUDOSA.includes(lay))f.append(el('p','Licencia sin confirmar: no nos consta que estos datos se puedan reutilizar. Consulta a la fuente original antes de usarlos.'));if(lay=='madrid')f.append(link());return}
  if(mun){const n=mun.s+mun.q;f.append(top(mun.n,()=>{mun=null;info()}),el('p',mun.p+(mun.p!=mun.c?', '+mun.c:'')));
   f.append(el('p',n?`${nf(n)} puntos en OpenStreetMap: ${nf(mun.s)} semáforos y ${nf(mun.q)} pasos de peatones con semáforo. Un cruce puede tener varios.`:'OpenStreetMap no tiene ningún semáforo aquí. Puede que no haya o que nadie los haya añadido.'));
@@ -184,12 +185,15 @@ function info(){const f=$('info');f.replaceChildren();live=null;
  f.append(el('h2',`${nf(n)} puntos en ${nf(L.length)} ${L.length==1?'municipio':'municipios'}`),el('p',(all>L.length?`En ${all-L.length==1?'el otro municipio':`los otros ${nf(all-L.length)} municipios`}${com?' de '+com:''} no hay ninguno en OpenStreetMap, lo que no significa que no tengan. `:'')+'Un cruce puede tener varios puntos. Al acercarte verás colores simulados, no el estado real.'));
  const d=el('details');d.append(el('summary','Municipios con más puntos'));for(const g of L.slice(0,15))d.append(fila(g.m.n,nf(g.e-g.a),()=>goM(g.m)));d.append(el('p','Depende también de cuánto se haya cartografiado cada ciudad: no es una clasificación real.'));f.append(d)}
 function link(){const a=el('a','Abrir el mapa detallado de Madrid');a.href=madrid;if(madrid.startsWith('http')){a.target='_blank';a.rel='noopener'}a.className='accion';return a}
-function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());live.pon(k,s,({v:40,a:43,r:90}[k]-s)/90)}
+function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());const[,v,c]=turno(sel);live.pon(k,s,({v,a:v+3,r:c}[k]-s)/c)}
 function goM(m){const f=()=>{mun=m;sel=-1;touched=true;info();size();const g=G.find(g=>g.m==m);if(g&&g.e-g.a>1)boxOf(g.a,g.e);else if(m.x!=null)box(m.x-1500,m.y-1500,m.x+1500,m.y+1500);touched=true;foco()};lay=='osm'?f():setLay('osm').then(f)}
 const base0={};
+// los inventarios oficiales toman el turno del semáforo de OpenStreetMap más próximo, a 40 m como máximo
+function cercanos(){const K=40,I=new Map(),A=base0;for(let i=0;i<A.PX.length;i++){const k=Math.floor(A.PX[i]/K)*1e6+Math.floor(A.PY[i]/K);I.has(k)?I.get(k).push(i):I.set(k,[i])}
+ return PX.map((x,j)=>{const y=PY[j],u=Math.floor(x/K),v=Math.floor(y/K);let b=-1,m=K;for(let a=u-1;a<=u+1;a++)for(let c=v-1;c<=v+1;c++)for(const i of I.get(a*1e6+c)||[]){const d=Math.hypot(A.PX[i]-x,A.PY[i]-y);if(d<m){m=d;b=i}}return b<0?undefined:A.TU[b]})}
 async function setLay(k){if(k!='osm'&&!OF){$('modo').disabled=true;try{OF={};for(const[c,n,r,lo,la]of csv(await get('oficial.csv')))(OF[c]??=[]).push([n,r,px(+lo),py(+la)])}catch{OF=null;$('modo').value=lay;$('info').prepend(el('p','No se ha podido cargar el inventario. Prueba otra vez.'));return}finally{$('modo').disabled=false}}
  lay=k;$('modo').value=k;sel=-1;mun=null;com='';$('com').value='';touched=false;view='';
- if(k=='osm')({PX,PY,K0,F0}=base0);else{const L=OF[k];NM=L;PX=L.map(p=>p[2]);PY=L.map(p=>p[3]);K0=L.map((p,i)=>i&1);F0=L.map((p,i)=>i*37%90)}
+ if(k=='osm')({PX,PY,K0,TU}=base0);else{const L=OF[k];NM=L;PX=L.map(p=>p[2]);PY=L.map(p=>p[3]);K0=[];TU=cercanos()}
  info();size();home()}
 $('zi').onclick=()=>zoom(1.8);$('zo').onclick=()=>zoom(1/1.8);$('zr').onclick=()=>setLay('osm');
 for(const k in LAY){const o=el('option','Oficial: '+LAY[k][0]);o.value=k;$('modo').append(o)}$('modo').onchange=e=>setLay(e.target.value);
@@ -222,11 +226,11 @@ cv.onkeydown=e=>{const m={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],Ar
 const ro=new ResizeObserver(size);ro.observe(cv);const mo=new MutationObserver(colors);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 async function get(u){const r=await fetch(u);if(!r.ok)throw 0;return r.text()}
 const line=g=>{const v=g.split(' ').map(Number),p=[];let a=0,b=0;for(let i=0;i<v.length;i+=2){a+=v[i];b+=v[i+1];p.push([px(a/1e5),py(b/1e5)])}return p};
-(async()=>{try{const[a,b,c]=await Promise.all(['municipios.csv','puntos.csv','limites.csv'].map(get));
+(async()=>{try{const[a,b,c,d]=await Promise.all(['municipios.csv','puntos.csv','limites.csv','turnos.csv'].map(get)),AL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_.:;!*+',cod=t=>[...t].map(q=>AL.indexOf(q)),tur=new Map(csv(d).map(([i,...r])=>[i,r.map(cod)]));
  const flip=t=>t.replace(/^(.*), ([^,]+)$/,(m,a,b)=>b.replace(/^./,l=>l.toUpperCase())+(b.endsWith("'")?'':' ')+a);
  Mu=csv(a).map(([i,n,p,c,s,q,lo,la])=>(n=flip(n),p=flip(p),c=flip(c),{i,n,p,c,s:+s,q:+q,x:lo?px(+lo):null,y:lo?py(+la):null,k:plain(n)}));const I=new Map(Mu.map(m=>[m.i,m]));
- for(const[i,k,f,t]of csv(b)){const g={m:I.get(i),a:PX.length,b:[1e9,1e9,-1e9,-1e9]};line(t).forEach(([x,y],j)=>{PX.push(x);PY.push(y);K0.push('abcd'.indexOf(k[j]));F0.push(f.charCodeAt(j)-35);const q=g.b;q[0]=Math.min(q[0],x);q[1]=Math.min(q[1],y);q[2]=Math.max(q[2],x);q[3]=Math.max(q[3],y)});g.e=PX.length;G.push(g)}
- G.sort((p,q)=>q.e-q.a-p.e+p.a);Object.assign(base0,{PX,PY,K0,F0});
+ for(const[i,k,,t]of csv(b)){const[ini,ver,tu]=tur.get(i)||[[],[],[]];const g={m:I.get(i),a:PX.length,b:[1e9,1e9,-1e9,-1e9]};line(t).forEach(([x,y],j)=>{PX.push(x);PY.push(y);K0.push('abcd'.indexOf(k[j]));{const n=Math.floor(tu[j]/6)+1;TU.push(ini[j]==null?undefined:[ini[j]*2,ver[j]*2,n<4?90:120,tu[j]%6,n])}const q=g.b;q[0]=Math.min(q[0],x);q[1]=Math.min(q[1],y);q[2]=Math.max(q[2],x);q[3]=Math.max(q[3],y)});g.e=PX.length;G.push(g)}
+ G.sort((p,q)=>q.e-q.a-p.e+p.a);Object.assign(base0,{PX,PY,K0,TU});
  // Une los arcos de costa en contornos cerrados para poder rellenar la tierra
  prov=new Path2D();landP=new Path2D();const E=new Map(),co=[];for(const[t,g]of csv(c)){const p=line(g);p.forEach(([x,y],i)=>i?prov.lineTo(x,y):prov.moveTo(x,y));if(t=='costa'){const o={p,u:0};co.push(o);for(const h of[p[0],p.at(-1)]){const k=h.join();E.set(k,[...(E.get(k)||[]),o])}}}
  for(const o of co){if(o.u)continue;o.u=1;let r=[...o.p];for(;;){const k=r.at(-1).join();if(k==r[0].join()&&r.length>2)break;const n=E.get(k)?.find(q=>!q.u);if(!n)break;n.u=1;r=r.concat((n.p[0].join()==k?n.p:[...n.p].reverse()).slice(1))}r.forEach(([x,y],i)=>i?landP.lineTo(x,y):landP.moveTo(x,y));landP.closePath()}
