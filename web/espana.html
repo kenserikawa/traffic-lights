@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Semáforos de España</title>
+<meta name="claude:search" content="Mapa interactivo de los semáforos de España: 102.903 puntos de OpenStreetMap en 1.183 municipios e inventarios oficiales de 12 territorios, como Barcelona, València o Zaragoza. Se busca cualquier municipio, se filtra por comunidad y al acercarse cada punto muestra un ciclo de colores simulado. Mapa de puntos sobre el contorno de las provincias, en claro u oscuro.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#e6e7e3,#151716);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#fff,#3a3f3c);--edge:light-dark(#c3c6be,#0c0d0c);--fast:light-dark(#b9c6d4,#4d5a68);--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--o:light-dark(#d8590a,#ff8a3c);--land:light-dark(#f3f3ef,#232625);--sea:light-dark(#d3dde4,#101416);--off:light-dark(#191b1a,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:12px 16px;display:grid;gap:10px;border-bottom:1px solid var(--line);z-index:3;background:var(--bg)}
+h1{font-size:22px;line-height:1.1;font-weight:800;margin:0}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9.5em);gap:8px;position:relative}
+.tools input{width:100%}
+#hits{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px;max-height:46vh;overflow:auto;box-shadow:0 8px 24px #0003}
+#hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}
+#hits p{margin:0;padding:12px}
+@media(min-width:760px){header{grid-template-columns:auto minmax(0,560px);justify-content:space-between;align-items:center}h1{font-size:26px}}
+</style>
+<header><h1>Semáforos de España</h1>
+<div class="tools"><input id="q" type="search" placeholder="Busca un municipio" aria-label="Busca un municipio" autocomplete="off">
+<select id="com" aria-label="Comunidad autónoma"><option value="">Península y Baleares</option></select><div id="hits" hidden></div></div></header>
+<style>
+main{position:relative;background:var(--map);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px;line-height:1}
+#modo{position:absolute;left:12px;top:12px;max-width:calc(100% - 84px);font-size:16px;font-weight:600}
+#osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px}#osm a{color:inherit}
+#msg{position:absolute;inset:auto 16px 16px;margin:0;text-align:center;font-weight:600}
+</style>
+<main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los semáforos de España. Usa el buscador para llegar a un municipio."></canvas>
+<select id="modo" aria-label="Qué puntos se ven"><option value="osm">Todo el país</option></select>
+<div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, IGN</div>
+<div class="zoom"><button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button><button id="zr" aria-label="Ver todo el país" style="font-size:14px">Todo</button></div>
+<p id="msg" role="status">Cargando los semáforos de España…</p></main>
+<style>
+footer{border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:48vh;overflow:auto;z-index:2;background:var(--bg)}
+footer h2{font-size:19px;line-height:1.2;margin:0;font-weight:800}
+footer p{margin:4px 0 0;font-size:14px;color:var(--soft)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.ph{display:grid;gap:8px;margin-top:10px;max-width:760px}
+.ph div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ph i{width:22px;height:22px;border-radius:50%}
+.ph span:last-child{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.ph .bar{display:flex;height:8px;grid-column:2/-1;gap:0;position:relative;align-items:stretch}
+.bar b{height:100%}.bar u{position:absolute;top:-3px;width:3px;height:14px;background:var(--ink)}
+details{margin-top:8px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px;padding-top:6px}
+details a{color:inherit}
+#file{width:100%}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#info .li{display:block;margin-top:6px;text-align:left;width:100%}#inc button{display:block;margin-top:6px;text-align:left;width:100%}
+</style>
+<footer><div id="info"></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),RAD=Math.PI/180,TR=6378137*Math.cos(40.42*RAD),merc=la=>Math.log(Math.tan(Math.PI/4+la*RAD/2)),px=lo=>(lo+3.7)*RAD*TR,py=la=>(merc(40.42)-merc(la))*TR,WD=2*Math.PI*TR,OX=px(-180),OY=-(Math.PI-merc(40.42))*TR;
+const cv=$('map'),cx=cv.getContext('2d'),nf=n=>n.toLocaleString('es-ES',{useGrouping:'always'}),plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* Inventarios municipales: qué es cada registro, según su fuente. No son comparables entre sí. */
+const LAY={madrid:['Madrid','28079','cruces con semáforo'],barcelona:['Barcelona','08019','posiciones con ópticas de semáforo'],valencia:['València','46250','reguladores'],zaragoza:['Zaragoza','50297','reguladores'],girona:['Girona','17079','símbolos de semáforo en el plano municipal'],pamplona:['Pamplona','31201','semáforos'],malaga:['Málaga','29067','semáforos acústicos (solo esos)'],irun:['Irun','20045','semáforos'],santboi:['Sant Boi','08200','puntos con semáforo'],laspalmas:['Las Palmas','35016','semáforos'],rivas:['Rivas-Vaciamadrid','28123','semáforos'],bizkaia:['Bizkaia','','instalaciones de la red foral']};
+/* La fuente no indica licencia, o no se ha podido confirmar */
+const DUDOSA=['zaragoza','girona','irun','santboi','laspalmas','bizkaia'];
+let W=0,H=0,z=.0005,X=0,Y=0,Mu=[],G=[],B0=[],S=[],lay='osm',mun=null,sel=-1,vis=[],PX=[],PY=[],K0=[],F0=[],NM=null,OF=null,tiles='',view='',dirty=true,touched=false,C={},com='',madrid='https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA',roads=0;
+function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+=c;i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);R.push(r)}return R.slice(1)}
+
+const rad=()=>Math.max(2,Math.min(8,1.2+z*24)),near=()=>z>=.05;
+/* Simulación: ciclo de 90 s; los puntos a menos de 30 m comparten ciclo y se reparten en dos sentidos */
+function phase(i,ms){const t=((ms/1e3+F0[i]+(K0[i]&1)*45)%90);return t<40?['v',40-t]:t<43?['a',43-t]:['r',90-t]}
+function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),a=X+W/2/z,b=Y+H/2/z,first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(Mu.length&&(first||!touched))home();else{X=a-W/2/z;Y=b-H/2/z}dirty=true}
+function box(x0,y0,x1,y1,max=.35){z=Math.min(max,(W-32)/Math.max(1,x1-x0),(H-70)/Math.max(1,y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+20)/2/z;dirty=true}
+function home(){if(lay!='osm')return boxOf(0,PX.length);const L=G.filter(g=>com?g.m.c==com:g.m.c!='Canarias');if(L.length)box(Math.min(...L.map(g=>g.b[0])),Math.min(...L.map(g=>g.b[1])),Math.max(...L.map(g=>g.b[2])),Math.max(...L.map(g=>g.b[3])),.1)}
+function boxOf(a,b){const q=(A)=>{const s=Array.prototype.slice.call(A,a,b).sort((x,y)=>x-y),n=s.length-1;return[s[Math.floor(n*.02)],s[Math.ceil(n*.98)]]},[x0,x1]=q(PX),[y0,y1]=q(PY);box(x0,y0,x1,y1)}
+function zoom(f,u=W/2,v=H/2){const n=Math.max(.00015,Math.min(2,z*f));X+=u/z-u/n;Y+=v/z-v/n;z=n;touched=true;dirty=true}
+function look(){vis=[];const m=12/z,a=X-m,b=Y-m,c=X+W/z+m,d=Y+H/z+m;for(const g of lay=='osm'?G:[{a:0,e:PX.length,b:[-1e9,-1e9,1e9,1e9]}]){if(g.b[2]<a||g.b[3]<b||g.b[0]>c||g.b[1]>d)continue;for(let i=g.a;i<g.e;i++){const x=PX[i],y=PY[i];if(x>a&&y>b&&x<c&&y<d)vis.push(i)}}}
+const fc=document.createElement('canvas'),fx=fc.getContext('2d');let fv='';
+function far(){ // vista lejana: densidad de puntos en celdas de 2 px, guardada hasta que se mueva el mapa
+ const k=[X,Y,z,W,H,lay,com,C.ink,view==''].join();if(k!=fv){fv=k;fc.width=cv.width;fc.height=cv.height;const d=cv.width/W;fx.setTransform(d,0,0,d,0,0);const cw=Math.ceil(W/2),n=new Uint16Array(cw*(Math.ceil(H/2)+1));for(const i of vis){const x=Math.floor((PX[i]-X)*z/2),y=Math.floor((PY[i]-Y)*z/2);if(x>=0&&y>=0&&x<cw&&y<H/2)n[y*cw+x]++}
+  fx.fillStyle=C.r;for(const[lo,hi,al]of[[1,1,.55],[2,4,.8],[5,1e9,1]]){fx.globalAlpha=al;fx.beginPath();for(let j=0;j<n.length;j++)if(n[j]>=lo&&n[j]<=hi)fx.rect(j%cw*2,Math.floor(j/cw)*2,2,2);fx.fill()}fx.globalAlpha=1}
+ cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(fc,0,0);cx.restore()}
+function land(){cx.fillStyle=C.sea;cx.fillRect(0,0,W,H);cx.save();cx.translate(-X*z,-Y*z);cx.scale(z,z);if(landP){cx.fillStyle=C.land;cx.fill(landP)}cx.lineJoin='round';cx.strokeStyle=C.line;cx.lineWidth=1/z;if(prov)cx.stroke(prov);cx.restore()}
+let landP=null,prov=null,LB=[];
+function towns(){cx.font='600 13px Overpass,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';const B=[];LB=[];for(const g of G){if(lay!='osm')break;const x=(g.m.x-X)*z,y=(g.m.y-Y)*z;if(x<30||y<12||x>W-30||y>H-12)continue;const w=g.m.w||(g.m.w=cx.measureText(g.m.n).width),ty=y-14;LB.push([x,y,g.m]);if(B.length>(W<500?16:34)||B.some(b=>Math.abs(b[0]-x)<(b[2]+w)/2+10&&Math.abs(b[1]-ty)<24))continue;B.push([x,ty,w]);cx.strokeStyle=C.land;cx.lineWidth=4;cx.strokeText(g.m.n,x,ty);cx.fillStyle=C.ink;cx.fillText(g.m.n,x,ty)}}
+function draw(){const now=Date.now();cx.clearRect(0,0,W,H);look();const mad=roads==2&&X+W/z>px(-3.9)&&X<px(-3.5)&&Y+H/z>py(40.65)&&Y<py(40.3);
+ if(tiles&&z>.002)base();else{land();if(mad&&z>.012)streets()}
+ if(!near()&&vis.length>400){if(z>.012&&vis.length<4e4){cx.fillStyle=C.r;cx.beginPath();for(const i of vis){const x=(PX[i]-X)*z,y=(PY[i]-Y)*z;cx.moveTo(x+1.8,y);cx.arc(x,y,1.8,0,7)}cx.fill()}else far();towns()}else{const r=near()?rad():2.5,Q={};for(let h=0;h<4;h++)for(const c of'var')Q[c+h]=[];for(const i of vis)Q[phase(i,now)[0]+i%4].push(i);for(const k in Q){cx.beginPath();for(const i of Q[k]){const x=(PX[i]-X)*z,y=(PY[i]-Y)*z;cx.moveTo(x+r,y);cx.arc(x,y,r,0,7)}if(z>.05){cx.strokeStyle=C.land;cx.lineWidth=2;cx.stroke()}cx.fillStyle=C[k[0]];cx.fill()}if(z<.06)towns()}
+ if(sel>=0){cx.strokeStyle=C.ink;cx.lineWidth=3;cx.beginPath();cx.arc((PX[sel]-X)*z,(PY[sel]-Y)*z,rad()+6,0,7);cx.stroke()}
+ if(!roads&&!tiles&&z>.012&&X+W/z>px(-3.9)&&X<px(-3.5)&&Y+H/z>py(40.65)&&Y<py(40.3)){roads=1;get('viario-madrid.csv').then(t=>{csv(t).forEach(addRoad);S.sort((p,q)=>p.c-q.c||q.len-p.len);roads=2;view='';dirty=true}).catch(()=>{})}}
+/* Mapa base: teselas de OpenStreetMap, solo las visibles */
+const T=new Map();
+function tile(t,x,y){const k=t+'/'+x+'/'+y;let i=T.get(k);if(!i){i=new Image();i.referrerPolicy='strict-origin-when-cross-origin';i.onload=()=>dirty=true;i.src=tiles.replace('{z}',t).replace('{x}',x).replace('{y}',y);T.set(k,i);if(T.size>400)T.delete(T.keys().next().value)}return i.complete&&i.naturalWidth?i:null}
+function base(){const t=Math.max(10,Math.min(19,Math.round(Math.log2(WD*z/256)))),n=2**t,s=WD/n,a=Math.floor((X-OX)/s),b=Math.floor((X+W/z-OX)/s),c=Math.floor((Y-OY)/s),d=Math.floor((Y+H/z-OY)/s);
+ for(let x=a;x<=b;x++)for(let y=c;y<=d;y++){const dx=(OX+x*s-X)*z,dy=(OY+y*s-Y)*z,w=s*z,i=tile(t,x,y);if(i){cx.drawImage(i,dx,dy,w+.6,w+.6);continue}for(let u=1;u<4;u++){const f=2**u,p=T.get((t-u)+'/'+Math.floor(x/f)+'/'+Math.floor(y/f));if(p?.complete&&p.naturalWidth){const q=p.naturalWidth/f;cx.drawImage(p,x%f*q,y%f*q,q,q,dx,dy,w+.6,w+.6);break}}}
+ cx.globalAlpha=.3;cx.fillStyle=C.map;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+/* Callejero propio: trazado real de OpenStreetMap, guardado en viario.csv y dibujado por cuadrículas de 1,5 km */
+const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),CW=1500;
+function addRoad([c,t,n,g]){const v=g.split(' ').map(Number),p=[];let lo=0,la=0,a=1e9,b=1e9,d=-1e9,e=-1e9,len=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5);if(p.length)len+=Math.hypot(x-p.at(-1)[0],y-p.at(-1)[1]);p.push([x,y]);a=Math.min(a,x);b=Math.min(b,y);d=Math.max(d,x);e=Math.max(e,y)}
+ c=+c;if(n)S.push({n,c,p,len,b:[a,b,d,e]});
+ for(let i=1;i<p.length;i++){const u=p[i-1],w=p[i],k=Math.floor((u[0]+w[0])/2/CW)+','+Math.floor((u[1]+w[1])/2/CW);let q=Q.get(k);if(!q)Q.set(k,q={b:[1e9,1e9,-1e9,-1e9],l:{}});const o=q.l[c+(t=='1'?'t':'')]??=new Path2D();o.moveTo(...u);o.lineTo(...w);for(const h of[u,w]){q.b[0]=Math.min(q.b[0],h[0]);q.b[1]=Math.min(q.b[1],h[1]);q.b[2]=Math.max(q.b[2],h[0]);q.b[3]=Math.max(q.b[3],h[1])}}}
+const WM=[15,8,14,12,10,7],MIN=[1.6,.8,1.4,1.1,.8,.5],inV=b=>b[2]>X&&b[3]>Y&&b[0]<X+W/z&&b[1]<Y+H/z;
+function streets(){const k=[X,Y,z,W,H,lay].join();if(k!=view){view=k;bc.width=cv.width;bc.height=cv.height;const d=cv.width/W;bx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);bx.lineCap=bx.lineJoin='round';
+  const V=[...Q.values()].filter(q=>inV(q.b)),wd=c=>Math.max(MIN[c],WM[c]*z)/z,pass=(c,t,col,w,dash)=>{bx.strokeStyle=col;bx.lineWidth=w;bx.setLineDash(dash||[]);for(const q of V){const o=q.l[c+t];if(o)bx.stroke(o)}};
+  const top=z<.022?4:5;
+  for(let c=0;c<6;c++)if(c<=top)pass(c,'t',C.edge,wd(c)*.7,[6/z,5/z]);
+  if(z>.06)for(let c=z>.13?5:4;c>=0;c--)pass(c,'',C.edge,wd(c)+2/z);
+  for(let c=top;c>=0;c--)pass(c,'',c<2?C.fast:C.road,wd(c));
+  bx.setLineDash([]);bx.setTransform(d,0,0,d,0,0);labels(bx)}
+ cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(bc,0,0);cx.restore()}
+function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='600 13px Overpass,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const B=[],seen=new Map(),r0=rad(),dots=vis.map(i=>[(PX[i]-X)*z,(PY[i]-Y)*z]);
+ // puntos que taparía un rótulo girado
+ const hit=(x,y,t,w)=>{const c=Math.cos(t),s=Math.sin(t);let k=0;for(const p of dots){const u=p[0]-x,v=p[1]-y;if(Math.abs(u*c+v*s)<w/2+r0&&Math.abs(v*c-u*s)<r0+6)k++}return k};
+ for(const s of S){if(s.c>max||!inV(s.b))continue;const w=s.w||(s.w=g.measureText(s.t||(s.t=s.n.replace(/^Calle (?!\d)(de la |de las |de los |del |de )?/,'').replace(/^./,m=>m.toUpperCase()).replace(/^Avenida/,'Av.').replace(/^Paseo/,'P.º'))).width);if(s.len*z<w*1.1)continue;
+  let t=0,best=null,bd=1e9;for(let i=1;i<s.p.length;i++){const a=s.p[i-1],b=s.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l*z>w*.55){const n=Math.min(12,Math.max(1,Math.floor(l*z/50)));for(let j=0;j<n;j++){const f=(j+.5)/n,x=(a[0]+(b[0]-a[0])*f-X)*z,y=(a[1]+(b[1]-a[1])*f-Y)*z;if(x<w/2||y<20||x>W-w/2||y>H-20)continue;const r=Math.atan2(b[1]-a[1],b[0]-a[0]),o=r0+WM[s.c]*z/2+9;for(const e of[0,o,-o]){const u=x-Math.sin(r)*e,v=y+Math.cos(r)*e,q=Math.hypot(x-W/2,y-H/2)+(e?150:0);if(q<bd&&!hit(u,v,r,w)){bd=q;best=[u,v,r]}}}}}
+  if(!best)continue;let[x,y,r]=best;if(r>1.571)r-=Math.PI;if(r<-1.571)r+=Math.PI;const L=seen.get(s.n)||[];if(L.some(q=>Math.hypot(q[0]-x,q[1]-y)<300))continue;
+  const hw=Math.abs(Math.cos(r))*w/2+8,hh=Math.abs(Math.sin(r))*w/2+8;if(B.some(q=>Math.abs(q[0]-x)<q[2]+hw&&Math.abs(q[1]-y)<q[3]+hh))continue;B.push([x,y,hw,hh]);L.push([x,y]);seen.set(s.n,L);
+  g.save();g.translate(x,y);g.rotate(r);g.strokeStyle=C.map;g.lineWidth=4;g.strokeText(s.t,0,1);g.fillStyle=C.ink;g.fillText(s.t,0,1);g.restore()}}
+
+
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b};
+const NAME={v:'Verde',a:'Ámbar',r:'Rojo'};let live=null;
+function top(h,f){const t=el('div',null,'top');t.append(el('h2',h),btn('Cerrar',f));return t}
+function info(){const f=$('info');f.replaceChildren();live=null;
+ if(sel>=0){const off=lay!='osm',g=off?null:G.find(g=>sel>=g.a&&sel<g.e),t=off?(NM[sel][0]||'Registro municipal'):K0[sel]<2?'Semáforo':'Paso de peatones con semáforo';
+  f.append(top(t,()=>{sel=-1;info();dirty=true}),el('p',off?`${LAY[lay][0]}, inventario oficial.${+NM[sel][1]>1?` ${NM[sel][1]} registros en este punto.`:''}`:`${g.m.n}, ${g.m.p}. Punto de OpenStreetMap.`));
+  const w=el('div',null,'ph'),d=el('div'),i=el('i'),c=el('span');d.append(i,el('span','Vehículos'),c);w.append(d);f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));live=[i,c];tick();return}
+ if(lay!='osm'){const L=LAY[lay];f.append(top(`${L[0]}: ${nf(PX.length)} ${L[2]}`,()=>setLay('osm')),el('p','Inventario oficial. Cada ayuntamiento cuenta cosas distintas, así que no sirve para comparar ciudades ni se suma a OpenStreetMap. Los colores son simulados.'));if(DUDOSA.includes(lay))f.append(el('p','Licencia sin confirmar: no nos consta que estos datos se puedan reutilizar. Consulta a la fuente original antes de usarlos.'));if(lay=='madrid')f.append(link());return}
+ if(mun){const n=mun.s+mun.q;f.append(top(mun.n,()=>{mun=null;info()}),el('p',mun.p+(mun.p!=mun.c?', '+mun.c:'')));
+  f.append(el('p',n?`${nf(n)} puntos en OpenStreetMap: ${nf(mun.s)} semáforos y ${nf(mun.q)} pasos de peatones con semáforo. Un cruce puede tener varios.`:'OpenStreetMap no tiene ningún semáforo aquí. Puede que no haya o que nadie los haya añadido.'));
+  for(const k in LAY)if(LAY[k][1]==mun.i)f.append(btn('Ver el inventario oficial',()=>setLay(k),'li'));if(mun.i=='28079')f.append(link());return}
+ const L=com?G.filter(g=>g.m.c==com):G,n=L.reduce((a,g)=>a+g.e-g.a,0),all=Mu.filter(m=>!com||m.c==com).length;
+ f.append(el('h2',`${nf(n)} puntos en ${nf(L.length)} ${L.length==1?'municipio':'municipios'}`),el('p',(all>L.length?`En ${all-L.length==1?'el otro municipio':`los otros ${nf(all-L.length)} municipios`}${com?' de '+com:''} no hay ninguno en OpenStreetMap, lo que no significa que no tengan. `:'')+'Un cruce puede tener varios puntos. Al acercarte verás colores simulados, no el estado real.'));
+ const d=el('details');d.append(el('summary','Municipios con más puntos'));for(const g of L.slice(0,15))d.append(btn(`${g.m.n}: ${nf(g.e-g.a)}`,()=>goM(g.m),'li'));d.append(el('p','Depende también de cuánto se haya cartografiado cada ciudad: no es una clasificación real.'));f.append(d)}
+function link(){const a=el('a','Abrir el mapa detallado de Madrid');a.href=madrid;if(madrid.startsWith('http')){a.target='_blank';a.rel='noopener'}a.style.cssText='display:inline-block;padding:12px 0;color:inherit;font-weight:600';return a}
+function tick(){if(!live||sel<0)return;const[k,s]=phase(sel,Date.now());live[0].style.background=`var(--${k})`;live[1].textContent=NAME[k]+' '+Math.ceil(s)+' s'}
+function goM(m){const f=()=>{mun=m;sel=-1;touched=true;info();size();const g=G.find(g=>g.m==m);if(g&&g.e-g.a>1)boxOf(g.a,g.e);else if(m.x!=null)box(m.x-1500,m.y-1500,m.x+1500,m.y+1500);touched=true};lay=='osm'?f():setLay('osm').then(f)}
+const base0={};
+async function setLay(k){if(k!='osm'&&!OF){$('modo').disabled=true;try{OF={};for(const[c,n,r,lo,la]of csv(await get('oficial.csv')))(OF[c]??=[]).push([n,r,px(+lo),py(+la)])}catch{OF=null;$('modo').value=lay;$('info').prepend(el('p','No se ha podido cargar el inventario. Prueba otra vez.'));return}finally{$('modo').disabled=false}}
+ lay=k;$('modo').value=k;sel=-1;mun=null;com='';$('com').value='';touched=false;view='';
+ if(k=='osm')({PX,PY,K0,F0}=base0);else{const L=OF[k];NM=L;PX=L.map(p=>p[2]);PY=L.map(p=>p[3]);K0=L.map((p,i)=>i&1);F0=L.map((p,i)=>i*37%90)}
+ info();size();home()}
+$('zi').onclick=()=>zoom(1.8);$('zo').onclick=()=>zoom(1/1.8);$('zr').onclick=()=>setLay('osm');
+for(const k in LAY){const o=el('option','Oficial: '+LAY[k][0]);o.value=k;$('modo').append(o)}$('modo').onchange=e=>setLay(e.target.value);
+$('com').onchange=async e=>{const v=e.target.value;if(lay!='osm')await setLay('osm');com=v;$('com').value=v;mun=null;sel=-1;touched=false;info();size();home()};
+$('q').oninput=()=>{const w=plain($('q').value.trim()),h=$('hits');h.replaceChildren();h.hidden=!w;if(!w)return;const L=Mu.filter(m=>m.k.includes(w)).sort((a,b)=>(b.k==w)-(a.k==w)||b.k.startsWith(w)-a.k.startsWith(w)||b.s+b.q-a.s-a.q);for(const m of L.slice(0,30))h.append(btn(`${m.n} (${m.p}): ${nf(m.s+m.q)}`,()=>{h.hidden=true;$('q').blur();goM(m)}));if(!L.length)h.append(el('p','Ningún municipio con ese nombre.'));if(L.length>30)h.append(el('p',`Hay ${nf(L.length)}. Escribe algo más para acotar.`))};
+$('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
+const P=new Map();let moved=0,pd=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{$('hits').hidden=true;try{cv.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,at(e));if(P.size==1)moved=0;pd=0};
+cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size==1){X-=(n[0]-o[0])/z;Y-=(n[1]-o[1])/z;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}P.set(e.pointerId,n);if(P.size==2){moved=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}if(moved>6)touched=true;dirty=true};
+cv.onpointerup=e=>{if(!P.delete(e.pointerId))return;pd=0;if(moved>6||P.size)return;const[x,y]=at(e);
+ if(near()||vis.length<=400){let b=-1,m=28;for(const i of vis){const d=Math.hypot((PX[i]-X)*z-x,(PY[i]-Y)*z-y);if(d<m){m=d;b=i}}if(b>=0){sel=b;touched=true;info();dirty=true}return}
+ if(lay!='osm')return zoom(3,x,y);let b=null,m=34;for(const[u,v,t]of LB){const d=Math.min(Math.hypot(u-x,v-y),Math.hypot(u-x,v-14-y));if(d<m){m=d;b=t}}if(b)goM(b);else zoom(2.5,x,y)};
+cv.onpointercancel=e=>{P.delete(e.pointerId);pd=0;moved=99};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...at(e))},{passive:false});
+cv.onkeydown=e=>{const m={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];if(m){X+=m[0]/z;Y+=m[1]/z}else if(e.key=='+')zoom(1.8);else if(e.key=='-')zoom(1/1.8);else return;e.preventDefault();touched=true;dirty=true};
+
+const ro=new ResizeObserver(size);ro.observe(cv);const mo=new MutationObserver(colors);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
+async function get(u){const r=await fetch(u);if(!r.ok)throw 0;return r.text()}
+const line=g=>{const v=g.split(' ').map(Number),p=[];let a=0,b=0;for(let i=0;i<v.length;i+=2){a+=v[i];b+=v[i+1];p.push([px(a/1e5),py(b/1e5)])}return p};
+(async()=>{try{const[a,b,c]=await Promise.all(['municipios.csv','puntos.csv','limites.csv'].map(get));
+ const flip=t=>t.replace(/^(.*), ([^,]+)$/,(m,a,b)=>b.replace(/^./,l=>l.toUpperCase())+(b.endsWith("'")?'':' ')+a);
+ Mu=csv(a).map(([i,n,p,c,s,q,lo,la])=>(n=flip(n),p=flip(p),c=flip(c),{i,n,p,c,s:+s,q:+q,x:lo?px(+lo):null,y:lo?py(+la):null,k:plain(n)}));const I=new Map(Mu.map(m=>[m.i,m]));
+ for(const[i,k,f,t]of csv(b)){const g={m:I.get(i),a:PX.length,b:[1e9,1e9,-1e9,-1e9]};line(t).forEach(([x,y],j)=>{PX.push(x);PY.push(y);K0.push('abcd'.indexOf(k[j]));F0.push(f.charCodeAt(j)-35);const q=g.b;q[0]=Math.min(q[0],x);q[1]=Math.min(q[1],y);q[2]=Math.max(q[2],x);q[3]=Math.max(q[3],y)});g.e=PX.length;G.push(g)}
+ G.sort((p,q)=>q.e-q.a-p.e+p.a);Object.assign(base0,{PX,PY,K0,F0});
+ // Une los arcos de costa en contornos cerrados para poder rellenar la tierra
+ prov=new Path2D();landP=new Path2D();const E=new Map(),co=[];for(const[t,g]of csv(c)){const p=line(g);p.forEach(([x,y],i)=>i?prov.lineTo(x,y):prov.moveTo(x,y));if(t=='costa'){const o={p,u:0};co.push(o);for(const h of[p[0],p.at(-1)]){const k=h.join();E.set(k,[...(E.get(k)||[]),o])}}}
+ for(const o of co){if(o.u)continue;o.u=1;let r=[...o.p];for(;;){const k=r.at(-1).join();if(k==r[0].join()&&r.length>2)break;const n=E.get(k)?.find(q=>!q.u);if(!n)break;n.u=1;r=r.concat((n.p[0].join()==k?n.p:[...n.p].reverse()).slice(1))}r.forEach(([x,y],i)=>i?landP.lineTo(x,y):landP.moveTo(x,y));landP.closePath()}
+ [...new Set(Mu.map(m=>m.c))].sort((a,b)=>a.localeCompare(b,'es')).forEach(c=>{const o=el('option',c);o.value=c;$('com').append(o)});
+ $('msg').remove();colors();info();size();home();document.fonts?.ready.then(()=>{Mu.forEach(m=>delete m.w);S.forEach(s=>s.w=0);view='';dirty=true});
+ let last=0;(function loop(t){if(dirty||(near()||vis.length<=400)&&t-last>500){dirty=false;last=t||0;draw();tick()}requestAnimationFrame(loop)})(0);
+ try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok){const c=await r.json();if(c.servidor){tiles=c.teselas||'';madrid=c.madrid||'/';info();dirty=true}}}catch{}
+}catch(e){$('msg').textContent='No se ha podido cargar el mapa. Recarga la página.';console.error(e)}})();
+}
+</script></body></html>

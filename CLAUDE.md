@@ -1,0 +1,71 @@
+# Semáforos de Madrid y España
+
+Dos mapas interactivos de semáforos, en español, pensados primero para móvil. Son HTML, CSS y JavaScript sin framework, sin dependencias y sin compilación. Los servía hasta ahora un artefacto de claude.ai; `servidor.py` añade los datos en directo.
+
+## Comandos
+
+- Arrancar: `python3 servidor.py` (solo biblioteca estándar). Madrid en http://localhost:8000 y España en http://localhost:8000/espana
+- Probar: `python3 pruebas/probar.py` (antes: `pip install -r requirements-dev.txt && playwright install chromium`). No usa internet.
+- Regenerar datos: `python3 scripts/preparar_cruces.py`, `preparar_viario.py`, `preparar_espana.py`. Sin argumentos usan `fuentes/`.
+
+Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TESELAS` (mapa base de España; vacío = viario propio) y `DATOS_URL`.
+
+## Estructura
+
+- `web/index.html`: mapa de Madrid. `web/espana.html`: mapa de España. Cada uno lleva dentro su CSS y su script.
+- `web/*.csv`: datos generados. No editar a mano; cambia el script y regenera.
+- `fuentes/`: originales. No modificar.
+- `scripts/`: de `fuentes/` a `web/`. `pruebas/`: prueba de navegador con datos de ejemplo y XML reales (`pruebas/muestras/`: `pm.xml` y los `-vacio` son del 23/12/2026; `EstadosCruces.xml` del 06/03/2026 y `CrucesNoComunican.xml` del 30/12/2025, de archive.org).
+
+`web/espana.html` nació copiando funciones de `web/index.html` (lector CSV, teselas, viario, rótulos, gestos). Ya son independientes: si arreglas algo compartido, hazlo en los dos.
+
+## Reglas que no hay que romper
+
+- **Las fases rojo, ámbar y verde son SIMULADAS.** No hay ninguna fuente pública conocida del estado real. La interfaz debe decirlo siempre. En Madrid solo son reales las averías, los cruces sin conexión y el tráfico.
+- **Punto no es semáforo ni cruce.** Cero puntos en OpenStreetMap no significa que un municipio no tenga semáforos.
+- **No sumar ni comparar inventarios oficiales.** Madrid cuenta cruces, València y Zaragoza reguladores, Málaga solo acústicos, Barcelona elementos de todo tipo (aquí se filtran las ópticas).
+- **Mantener la atribución** a OpenStreetMap (ODbL), IGN y los ayuntamientos.
+- Los valores que vienen de ficheros se pintan con `textContent`, nunca como HTML.
+
+## Cómo funciona
+
+- Proyección Mercator escalada para que una unidad sea un metro en Madrid; `z` son píxeles por metro. `px(lon)` y `py(lat)` convierten.
+- La página pide `config.json`. Si responde `{"servidor": true}`, España usa teselas y Madrid relee los XML cada 5 minutos. Si da 404, funciona como artefacto: viario propio y carga manual de XML.
+- GitHub Pages: `scripts/preparar_pages.py` genera el sitio y un `config.json` con `datos` (direcciones de los XML, que admiten CORS) y `madrid` (enlace desde España). Las rutas deben ser relativas: la web cuelga de `/traffic-lights/`.
+- `DUDOSA` en `web/espana.html`: inventarios con licencia sin confirmar; la ficha lo avisa. Quita uno solo si se confirma su licencia, y actualiza también el README.
+- `trazado` en los CSV: enteros en grados × 1e5, longitud y latitud alternas; el primer par es absoluto y el resto, diferencias.
+- Tráfico (Madrid): `tramos()` asigna cada medidor de `pm.xml` a la calle más cercana (20 m como máximo) y colorea hasta 150 m a cada lado; de ahí a 1 km, si no hay otro medidor antes, el color es estimado (`est`, más apagado) y pasa a las líneas de la misma calle que siguen de frente (`sigue()`). Colores `--t0` a `--t3`: dos azules (fluido, lento), naranja (retenciones) y rojo (congestión). Lo que no se mide lleva el azul tenue de `--road` y la leyenda lo llama «Sin medidor»: no debe confundirse con fluido. La leyenda (`#ley`) empieza plegada por debajo de 760 px. El mapa base de Madrid es siempre el viario propio, en blanco o casi negro, con los rótulos por encima del tráfico. Si la línea tiene medidores de los dos sentidos («N-S», «E-O» en el nombre), dibuja dos, cada una a la derecha de su marcha; si no, una. No cuentan los de carril bus ni los que el Ayuntamiento marca con `<error>S</error>`. Los puntos de los semáforos son neutros y la fase simulada solo sale en la ficha del cruce. `window.semaforos` existe para las pruebas.
+- `puntos.csv`: una fila por municipio. `clase`: a/b semáforo, c/d paso de peatones; la segunda letra de cada pareja es el otro sentido. `fase`: un carácter por punto, código − 35 = desfase en segundos. Los puntos a menos de 30 m comparten desfase.
+- `viario.csv`, `clase`: 0 autovía, 1 su enlace, 2 principal, 3 secundaria, 4 terciaria, 5 resto. Solo calles para vehículos, noviembre de 2025. España la pide como `viario-madrid.csv`; el servidor sirve el mismo fichero.
+- Simulación de Madrid: ciclo de 70, 90 o 120 s según la hora; `cargas()` busca por nombre los medidores de cada calle del cruce (250 m como máximo) y `plan()` reparte el verde según intensidad / saturación, o usa un reparto fijo si no los hay (ver `docs/superpowers/specs/2026-12-23-fase-estimada-design.md`); con onda verde a 50 km/h en la calle principal. España: ciclo fijo de 90 s.
+
+## Datos municipales en directo (Madrid)
+
+Base: https://informo.madrid.es/informo/tmadrid/ — se renuevan cada 5 minutos.
+
+- `EstadosCruces.xml`: apagados o en destellos. Vacío significa sin incidencias.
+- `CrucesNoComunican.xml`: sin conexión con el centro de control. Misma estructura que la de averías, con `estado` «no comunica».
+- `pm.xml`: medidores de tráfico. `nivelServicio` 0 fluido, 1 lento, 2 retenciones, 3 congestión. Coordenadas UTM 30N con coma decimal. Se descartan los registros sin `descripcion` (M-30).
+
+El `codigo` de los XML es distrito × 1000 + número y **no** coincide con el `id` del CSV. `match()` empareja por distrito y nombre completo (único en cada distrito) y, si no hay ninguno igual, por nombres de calle; lo que no encaja sale como «Sin situar en el mapa».
+
+## Sin verificar
+
+- `match()` solo se ha probado con 6 cruces reales distintos (copias de archive.org, 2016-2026; los 6 encajan). El 23/12/2026 las dos listas en directo estaban vacías.
+- El reparto de verde según el tráfico no se ha contrastado con los tiempos reales de ningún cruce.
+- El Excel de `fuentes/` lo recopiló otra herramienta (Instict). Se comprobó que los recuentos municipales cuadran y no hay nodos repetidos, pero no se contrastó cada fuente original.
+
+## Pendiente
+
+1. Vigilar si con más incidencias reales aparece algún «Sin situar en el mapa».
+2. Histórico: guardar averías y tráfico cada 5 minutos para saber qué cruces fallan más y dónde hay más atascos.
+3. Pedir al Ayuntamiento los planes de tiempos de los cruces para una simulación más fiel.
+4. Buscar otras ciudades con averías o tráfico en directo.
+5. Antes de publicarlo para mucha gente: otro proveedor de teselas para España (el de OpenStreetMap es para uso ligero) y un servidor de producción.
+
+## Artefactos de claude.ai (privados de su dueño)
+
+- Madrid: https://claude.ai/artifact/3qETZoQnfrWpaoToiWJSyA — `index.html`, `cruces.csv`, `viario.csv`
+- España: https://claude.ai/artifact/Xd8eya3pU1SvirJ6NzedJp — `espana.html` como `index.html`, `viario.csv` como `viario-madrid.csv`, y `municipios.csv`, `puntos.csv`, `limites.csv`, `oficial.csv`
+
+Los cambios locales no llegan a los artefactos solos. Allí no se pueden cargar teselas ni datos de otros sitios.

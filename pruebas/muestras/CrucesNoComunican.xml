@@ -1,0 +1,16 @@
+<?xml version='1.0'?>
+<!-- Listado de cruces fuera de comunicaciones -->
+<estados>
+<cruce>
+<codigo>10015</codigo>
+<nombre>VILLASANDINO - VILLAMANIN - VILLAGARCIA                     </nombre>
+<fecha>25/11/2025 14:24:10</fecha>
+<estado>no comunica</estado>
+</cruce>
+<cruce>
+<codigo>20103</codigo>
+<nombre>NIZA - AUSTRIA                                              </nombre>
+<fecha>29/12/2025 17:31:01</fecha>
+<estado>no comunica</estado>
+</cruce>
+</estados>
