@@ -58,15 +58,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #msg{position:absolute;inset:auto 16px 40px;margin:0;text-align:center;font-weight:600}
 #ley{position:absolute;left:12px;top:12px;max-width:min(340px,calc(100% - 80px));background:var(--bg);border-radius:var(--rad);box-shadow:var(--lift);margin:0;font-size:13px;line-height:1.3}
 #ley summary{padding:4px 10px 4px 12px}#ley ul{list-style:none;margin:0;padding:0 12px 12px;display:flex;flex-wrap:wrap;gap:8px 14px}#ley li{display:flex;align-items:center;gap:6px}
-#ley .ic{width:14px;height:14px}#ley i{display:block;width:18px;height:6px}
+#ley small{display:block;font-size:13px;font-weight:400;color:var(--soft)}#ley .sem{gap:3px}#ley .sem .ic:last-of-type{margin-right:3px}#ley .ic{width:14px;height:14px}#ley i{display:block;width:18px;height:6px}
 /* los cuatro niveles son una escala: van juntos y con el nombre debajo */
 #leyc li.n{display:grid;gap:4px;flex:1 0 auto}#leyc li.n i{width:auto}#leyc li.n+.n{margin-left:-12px}#leyc li.u{flex-basis:auto}
 #leyc .corte{flex:1 0 100%;height:0;margin:-4px 0}
 </style>
 <main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los cruces con semáforo. Usa el buscador para llegar a un cruce concreto."></canvas>
-<details id="ley"><summary id="leyt">Sin datos de tráfico</summary>
+<details id="ley"><summary id="leyt"><span><span id="leytx">Sin datos de tráfico</span><small>Semáforos: color simulado</small></span></summary>
 <ul id="leyc" hidden><li class="n"><i style="background:var(--t0)"></i>Fluido</li><li class="n"><i style="background:var(--t1)"></i>Lento</li><li class="n"><i style="background:var(--t2)"></i>Retenciones</li><li class="n"><i style="background:var(--t3)"></i>Congestión</li><li class="corte" aria-hidden="true"></li><li><i class="e" style="background:linear-gradient(90deg,var(--e0) 25%,var(--e1) 25% 50%,var(--e2) 50% 75%,var(--e3) 75%)"></i>Estimado</li><li><i style="background:var(--road)"></i>Sin medidor</li></ul>
-<ul><li><svg class="ic" aria-hidden="true"><use href="#i-sem"/></svg>Semáforo</li><li><svg class="ic" aria-hidden="true"><use href="#i-ave"/></svg>Averiado</li><li><svg class="ic" aria-hidden="true"><use href="#i-com"/></svg>Sin conexión</li></ul></details>
+<ul><li class="sem"><svg class="ic" style="color:var(--r)" aria-hidden="true"><use href="#i-sem"/></svg><svg class="ic" style="color:var(--a)" aria-hidden="true"><use href="#i-sem"/></svg><svg class="ic" style="color:var(--v)" aria-hidden="true"><use href="#i-sem"/></svg>Semáforo (simulado)</li><li><svg class="ic" aria-hidden="true"><use href="#i-ave"/></svg>Averiado</li><li><svg class="ic" aria-hidden="true"><use href="#i-com"/></svg>Sin conexión</li></ul></details>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
 <div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="yo" aria-label="Ir a mi ubicación" title="Ir a mi ubicación"><svg class="ic" aria-hidden="true"><use href="#i-yo"/></svg></button><button id="zr" aria-label="Ver todo Madrid" title="Ver todo Madrid"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
 <p id="pos" role="status"></p>
@@ -145,24 +145,38 @@ function phase(n,ms){const p=plan(n),t=((ms/1e3+n.off)%p.c+p.c)%p.c,{c,g,b}=p,o=
  o.a=t<g?['v',g-t]:t<g+3?['a',g+3-t]:['r',c-t];
  const s=g+5;o.b=t<s?['r',s-t]:t<s+b?['v',s+b-t]:!n.ped&&t<s+b+3?['a',s+b+3-t]:['r',c-t+s];return o}
 
-function colors(){const s=getComputedStyle(document.documentElement),e=document.createElement('i');document.body.append(e);for(const k of['t0','t1','t2','t3','e0','e1','e2','e3','off','road','edge','fast','ink','soft','map','yo']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
+function colors(){const s=getComputedStyle(document.documentElement),e=document.createElement('i');document.body.append(e);for(const k of['t0','t1','t2','t3','e0','e1','e2','e3','off','road','edge','fast','ink','soft','map','yo','v','a','r']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),cxm=X+W/2/z,cym=Y+H/2/z;const first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(N.length&&(first||!touched))fit();else{X=cxm-W/2/z;Y=cym-H/2/z}dirty=true}
 function fit(){const a=dis?N.filter(n=>n.d==dis):N;if(!a.length||!W)return;const x=a.map(n=>n.x),y=a.map(n=>n.y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);
  z=Math.min((W-36)/(x1-x0),(H-100)/(y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+44)/2/z;dirty=true}
 function zoom(f,px=W/2,py=H/2){const nz=Math.max(.008,Math.min(2,z*f));X+=px/z-px/nz;Y+=py/z-py/nz;z=nz;touched=true;dirty=true}
 function go(n){sel=n;if(dis&&n.d!=dis){dis=0;$('dis').value=0}z=Math.max(z,.28);touched=true;info();foco();size();X=n.x-W/2/z;Y=n.y-H/2/z;dirty=true}
 /* Todos los semáforos y pasos de OpenStreetMap. Cada uno se asigna al cruce oficial más cercano, a 60 m como máximo; los que no tienen ninguno se ven igual */
-const CERCA=60,radio=()=>Math.min(6,z<.02?z*27:.38+z*8.5),juntos=()=>z>.045;
+const CERCA=60,radio=()=>Math.min(6,z<.02?z*32:.45+z*10),juntos=()=>z>.045;
 function puntos(t){const K=300,I=new Map();for(const n of N){const k=Math.floor(n.x/K)+','+Math.floor(n.y/K);I.has(k)?I.get(k).push(n):I.set(k,[n]);n.con=[0,0];n.R=0}
  for(const[,cl,,g]of csv(t)){const v=g.split(' ').map(Number);let lo=0,la=0;for(let i=0;i<v.length;i+=2){lo+=v[i];la+=v[i+1];const x=px(lo/1e5),y=py(la/1e5),o={x,y,suelto:true,paso:cl[i/2]>'b',n:null,d:0,cerca:null};let m=1e9;
   for(let w=1;w<9&&!o.cerca;w+=2)for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)for(const n of I.get((Math.floor(x/K)+a)+','+(Math.floor(y/K)+b))||[]){const d=Math.hypot(n.x-x,n.y-y);if(d<m){m=d;o.cerca=n;o.d=n.d}}
   if(m<=CERCA){o.n=o.cerca;o.n.con[+o.paso]++;o.n.R=Math.max(o.n.R,m)}O.push(o)}}
- view='';dirty=true}
-function sueltos(g){const r=radio();for(const t of dis?[1,0]:[0]){g.globalAlpha=t?.25:1;g.fillStyle=C[t?'soft':'ink'];g.beginPath();for(const o of O){if((dis&&o.d!=dis?1:0)!=t)continue;const x=(o.x-X)*z,y=(o.y-Y)*z;if(x<-9||y<-9||x>W+9||y>H+9)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}if(z>.12&&!t){g.strokeStyle=C.map;g.lineWidth=1.8;g.stroke()}g.fill()}g.globalAlpha=1}
+ ejes();view='';dirty=true}
+// en qué calle está cada punto: la principal del cruce (eje 0) o la que cruza (eje 1), por el nombre de la calle o, si no cuadra, por su dirección
+function ejes(){const por=new Map();for(const o of O){const q=cerca(o.x,o.y);o.u=q?.u;o.eje=null;if(!o.n){o.eje=o.u&&Math.abs(o.u[0])<Math.abs(o.u[1])?1:0;continue}
+  if(!por.has(o.n))por.set(o.n,[]);por.get(o.n).push(o);if(o.n.ped){o.eje=0;continue}
+  const c=pal(q?.l.n||''),[a,...b]=split(o.n.name).map(pal);if(misma(a||[],c))o.eje=0;else if(b.some(w=>misma(w,c)))o.eje=1}
+ for(const A of por.values())for(const o of A){if(o.eje!=null)continue;const g=A.find(k=>k.eje!=null&&k.u)||A.find(k=>k.u),cos=g&&o.u?Math.abs(g.u[0]*o.u[0]+g.u[1]*o.u[1]):1;o.eje=cos>.7?g?.eje??0:1-(g?.eje??0);if(!o.u)o.u=g?.u}}
+// un semáforo sin cruce oficial cerca se simula como si fuera uno; el desfase por posición hace que los vecinos vayan a la vez
+const plano=o=>o.n||(o.sim??={ped:false,off:(o.x+o.y)/13.9});
+const faseDe=(o,ms)=>{const f=phase(plano(o),ms);return(o.eje?f.b:f.a)[0]};
+/* Color simulado de cada punto, el que verían los coches de su calle. En un cruce averiado de verdad no se simula nada */
+function luces(){const r=radio(),ms=Date.now(),F=new Map(),G={ink:[],r:[],a:[],v:[],dim:[]};
+ const de=(o,n,e)=>{const x=(o.x-X)*z,y=(o.y-Y)*z;if(x<-9||y<-9||x>W+9||y>H+9)return;if(dis&&o.d!=dis)return G.dim.push([x,y]);if(bad.has(n))return G.ink.push([x,y]);let f=F.get(n);if(!f)F.set(n,f=phase(n,ms));G[(e?f.b:f.a)[0]].push([x,y])};
+ for(const o of O)de(o,plano(o),o.eje);
+ // un cruce del que OpenStreetMap no tiene semáforos lleva un solo punto, con el color de su calle principal
+ for(const n of N)if(!n.con||!(n.con[0]+n.con[1]))if(!nocom.has(n)&&!bad.has(n))de(n,n,0);
+ for(const k of['dim','ink','r','a','v']){if(!G[k].length)continue;cx.globalAlpha=k=='dim'?.25:1;cx.fillStyle=C[k=='dim'?'soft':k];cx.beginPath();for(const[x,y]of G[k])if(r<1.5)cx.rect(x-r,y-r,2*r,2*r);else{cx.moveTo(x+r,y);cx.arc(x,y,r,0,7)}if(z>.12&&k!='dim'){cx.strokeStyle=C.map;cx.lineWidth=2;cx.stroke()}cx.fill()}cx.globalAlpha=1}
 function draw(){cx.clearRect(0,0,W,H);streets();
- const r=Math.max(1.9,Math.min(9,1.4+z*26)),rs=tra?Math.max(.7,Math.min(5.5,.3+z*18)):r,G={ink:[],dim:[],off:[],nc:[]};
- for(const n of N){const x=(n.x-X)*z,y=(n.y-Y)*z;if(x<-20||y<-20||x>W+20||y>H+20)continue;const p=[x,y];if(dis&&n.d!=dis)G.dim.push(p);else if(bad.has(n))G.off.push(p);else if(nocom.has(n))G.nc.push(p);else if(!juntos()||!n.con||!(n.con[0]+n.con[1]))G.ink.push(p)}
- for(const k in G){cx.globalAlpha=k=='dim'?.25:1;if(k=='nc')continue;cx.fillStyle=C[k=='dim'?'soft':k];cx.beginPath();const q=k=='off'?r:rs;for(const[x,y]of G[k]){cx.moveTo(x+q,y);cx.arc(x,y,q,0,7)}if(k!='off'){if(z>.03&&k!='dim'){cx.strokeStyle=C.map;cx.lineWidth=2;cx.stroke()}cx.fill()}}
+ luces();const r=Math.max(1.9,Math.min(9,1.4+z*26)),G={off:[],nc:[]};
+ for(const n of N){const k=bad.has(n)?'off':nocom.has(n)?'nc':0;if(!k||dis&&n.d!=dis)continue;const x=(n.x-X)*z,y=(n.y-Y)*z;if(x>-20&&y>-20&&x<W+20&&y<H+20)G[k].push([x,y])}
+ cx.fillStyle=C.off;cx.beginPath();for(const[x,y]of G.off){cx.moveTo(x+r,y);cx.arc(x,y,r,0,7)}cx.fill();
  cx.globalAlpha=1;cx.strokeStyle=C.off;cx.lineWidth=3;cx.beginPath();for(const[x,y]of G.off){const q=r+4;cx.moveTo(x-q,y-q);cx.lineTo(x+q,y+q);cx.moveTo(x+q,y-q);cx.lineTo(x-q,y+q)}cx.stroke();
  cx.lineWidth=2.5;cx.strokeStyle=C.off;cx.fillStyle=C.map;cx.beginPath();for(const[x,y]of G.nc){cx.moveTo(x+r+1,y);cx.arc(x,y,r+1,0,7)}cx.fill();cx.stroke();
  if(sel){const x=(sel.x-X)*z,y=(sel.y-Y)*z;cx.strokeStyle=C.ink;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,Math.max(r+6,juntos()&&sel.R?sel.R*z+radio()+5:0),0,7);cx.stroke()}marca()}
@@ -174,7 +188,7 @@ function rumbo(s){const m=s.match(/(?<!\p{L})(N[EO]?|S[EO]?|E|O)\s?-\s?(N[EO]?|S
 function cerca(x,y,dir){const K=200;if(!IX){IX=new Map();for(const l of L){let s=0;for(let i=1;i<l.p.length;i++){const a=l.p[i-1],b=l.p[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!d)continue;const g={l,a,b,s,d};s+=d;
   for(let u=Math.floor((Math.min(a[0],b[0])-20)/K);u<=Math.floor((Math.max(a[0],b[0])+20)/K);u++)for(let v=Math.floor((Math.min(a[1],b[1])-20)/K);v<=Math.floor((Math.max(a[1],b[1])+20)/K);v++){const k=u+','+v;IX.has(k)?IX.get(k).push(g):IX.set(k,[g])}}l.len=s}}
  // a igual distancia, mejor en superficie que en túnel y mejor una calle que siga el sentido del nombre
- let o=null,m=1e9;for(const{l,a,b,s,d}of IX.get(Math.floor(x/K)+','+Math.floor(y/K))||[]){const ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,t=Math.max(0,Math.min(d,(x-a[0])*ux+(y-a[1])*uy)),q=Math.hypot(x-a[0]-t*ux,y-a[1]-t*uy);if(q>20)continue;const cos=dir?ux*dir[0]+uy*dir[1]:0,w=q+(l.t?20:0)+(dir&&Math.abs(cos)<.35?15:0);if(w<m){m=w;o={l,s:s+t,cos}}}return o}
+ let o=null,m=1e9;for(const{l,a,b,s,d}of IX.get(Math.floor(x/K)+','+Math.floor(y/K))||[]){const ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,t=Math.max(0,Math.min(d,(x-a[0])*ux+(y-a[1])*uy)),q=Math.hypot(x-a[0]-t*ux,y-a[1]-t*uy);if(q>20)continue;const cos=dir?ux*dir[0]+uy*dir[1]:0,w=q+(l.t?20:0)+(dir&&Math.abs(cos)<.35?15:0);if(w<m){m=w;o={l,s:s+t,cos,u:[ux,uy]}}}return o}
 // parte de una calle entre dos distancias, con la normal derecha en cada punto
 function trozo(l,a,b){const p=[],U=[];let s=0;for(let i=1;i<l.p.length;i++){const u=l.p[i-1],w=l.p[i],d=Math.hypot(w[0]-u[0],w[1]-u[1]);if(!d)continue;const f=Math.max(a,s),g=Math.min(b,s+d);if(g>f){const at=t=>[u[0]+(w[0]-u[0])*(t-s)/d,u[1]+(w[1]-u[1])*(t-s)/d];if(!p.length)p.push(at(f));p.push(at(g));U.push([(u[1]-w[1])/d,(w[0]-u[0])/d])}s+=d}
  return p.map((q,i)=>{const e=U[Math.max(0,i-1)],f=U[Math.min(U.length-1,i)],x=e[0]+f[0],y=e[1]+f[1],h=Math.hypot(x,y);return h>.2?[...q,x/h,y/h]:[...q,...f]})}
@@ -201,8 +215,8 @@ function trafico(cx){if(!TRM.length)return;const w=Math.max(2.2,Math.min(6,1.2+z
  for(const t of TRM){if(!inV(t.b))continue;const o=z>.06?t.lado*Math.max(w/2+.5,WM[t.c]*z/4):0;t.p.forEach((q,i)=>V[t.v+(t.est?0:4)][i?'lineTo':'moveTo']((q[0]-X)*z+q[2]*o,(q[1]-Y)*z+q[3]*o))}
  cx.lineJoin='round';cx.lineCap='butt';cx.strokeStyle=C.map;cx.lineWidth=w+1.6;for(const v of V)cx.stroke(v);cx.lineWidth=w;V.forEach((v,i)=>{cx.strokeStyle=C[(i<4?'e':'t')+i%4];cx.stroke(v)})}
 function leyenda(){const s=SRC.tra,m=s?.fecha?.match(/^(\d+)\/(\d+)\/(\d+) (\d+:\d+)/),h=new Date(),hoy=m&&+m[1]==h.getDate()&&+m[2]==h.getMonth()+1&&+m[3]==h.getFullYear();
- $('leyc').hidden=!tra;$('leyt').textContent=(tra?'Tráfico real'+(m?`, medido ${hoy?'':'el '+m.slice(1,4).join('/')+' '}a las ${m[4]}`:''):'Sin datos de tráfico')+(s?.err?'. No se ha podido actualizar.':'')}
-window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),puntos:()=>O.map(o=>({paso:o.paso,cruce:o.n?.id,x:(o.x-X)*z,y:(o.y-Y)*z})),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,...plan(n)}))};
+ $('leyc').hidden=!tra;$('leytx').textContent=(tra?'Tráfico real'+(m?`, medido ${hoy?'':'el '+m.slice(1,4).join('/')+' '}a las ${m[4]}`:''):'Sin datos de tráfico')+(s?.err?'. No se ha podido actualizar.':'')}
+window.semaforos={tramos:()=>TRM,asignados:()=>asig,auto:()=>auto(),puntos:()=>O.map(o=>({paso:o.paso,cruce:o.n?.id,eje:o.eje,fase:faseDe(o,Date.now()),x:(o.x-X)*z,y:(o.y-Y)*z})),cruces:()=>N.map(n=>({id:n.id,ped:n.ped,car:n.car,...plan(n)}))};
 /* Callejero propio: trazado real de OpenStreetMap, guardado en viario.csv y dibujado por cuadrículas de 1,5 km */
 const Q=new Map(),bc=document.createElement('canvas'),bx=bc.getContext('2d'),CW=1500;
 // vista con la que se dibujó la capa y último gesto
@@ -213,13 +227,13 @@ function addRoad([c,t,n,g]){const v=g.split(' ').map(Number),p=[];let lo=0,la=0,
 const WM=[15,8,14,12,10,7],MIN=[1.6,.8,1.4,1.1,.8,.5],inV=b=>b[2]>X&&b[3]>Y&&b[0]<X+W/z&&b[1]<Y+H/z;
 // dibujar todas las calles es lento: durante un gesto se mueve y escala la capa ya dibujada, y se rehace al parar o si se aleja mucho
 function vale(){if(!view||!BV||BV.W!=W||BV.H!=H||performance.now()-mov>120)return false;const s=z/BV.z;return s>.6&&s<1.8&&Math.abs((BV.X-X)*z)<W/4+W*Math.abs(s-1)&&Math.abs((BV.Y-Y)*z)<H/4+H*Math.abs(s-1)}
-function streets(){const k=[X,Y,z,W,H,dis].join();if(k!=view&&vale())dirty=true;else if(k!=view){view=k;BV={X,Y,z,W,H};bc.width=cv.width;bc.height=cv.height;const d=cv.width/W;bx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);
+function streets(){const k=[X,Y,z,W,H].join();if(k!=view&&vale())dirty=true;else if(k!=view){view=k;BV={X,Y,z,W,H};bc.width=cv.width;bc.height=cv.height;const d=cv.width/W;bx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);
   const V=[...Q.values()].filter(q=>inV(q.b)),wd=c=>Math.max(MIN[c],WM[c]*z)/z,pass=(c,t,col,w,dash)=>{bx.strokeStyle=col;bx.lineWidth=w;const fina=w*z<3;bx.lineCap=fina?'butt':'round';bx.lineJoin=fina?'bevel':'round';bx.setLineDash(dash||[]);for(const q of V){const o=q.l[c+t];if(o)bx.stroke(o)}};
   const top=z<.022?4:5;
   for(let c=0;c<6;c++)if(c<=top)pass(c,'t',C.edge,wd(c)*.7,[6/z,5/z]);
   if(z>.06)for(let c=z>.13?5:4;c>=0;c--)pass(c,'',C.edge,wd(c)+2/z);
   for(let c=top;c>=0;c--)pass(c,'',c<2?C.fast:C.road,wd(c));
-  bx.setLineDash([]);bx.setTransform(d,0,0,d,0,0);trafico(bx);sueltos(bx);labels(bx)}
+  bx.setLineDash([]);bx.setTransform(d,0,0,d,0,0);trafico(bx);labels(bx)}
  const s=z/BV.z,d=cv.width/W;cx.save();cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;const x=Math.round((BV.X-X)*z*d),y=Math.round((BV.Y-Y)*z*d);if(s==1)cx.drawImage(bc,x,y);else cx.drawImage(bc,x,y,bc.width*s,bc.height*s);cx.restore()}
 function labels(g){if(z<.035)return;const max=z<.07?2:z<.12?3:z<.25?4:5;g.font='600 13px Overpass,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';const B=[],seen=new Map(),r0=Math.max(1.9,Math.min(9,1.4+z*26)),ve=A=>A.map(n=>[(n.x-X)*z,(n.y-Y)*z]).filter(p=>p[0]>-9&&p[1]>-9&&p[0]<W+9&&p[1]<H+9),dots=ve(N);if(juntos()){const o=ve(O);if(o.length<600)dots.push(...o)}
  // puntos que taparía un rótulo girado
@@ -244,8 +258,8 @@ function luz(name,tramos,c,ped){const d=el('div',null,'luz'),h=el('span',null,'c
 const dato=(s,b,x,c)=>{const d=el('div',null,'dato '+(c||'')),q=el('div');q.append(el('b',b));if(x)q.append(el('span',x));d.append(s,q);return d};
 const cuenta=(s,q)=>{const m=n=>n.toLocaleString('es-ES',{useGrouping:'always'});return[s&&`${m(s)} ${s==1?'semáforo':'semáforos'}`,q&&`${m(q)} ${q==1?'paso':'pasos'} de peatones con semáforo`].filter(Boolean).join(' y ')};
 function info(){const f=$('info');f.replaceChildren();live=null;document.body.classList.toggle('ficha',!!sel);
- if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Toca un cruce para ver su ciclo simulado: no hay datos públicos del color real de cada semáforo.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
- if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''} No hay datos de su estado ni de sus tiempos.`));return}
+ if(!sel){const n=dis?N.filter(n=>n.d==dis).length:N.length;f.append(el('h2',n.toLocaleString('es-ES',{useGrouping:'always'})+' cruces con semáforo'+(dis?' en '+D[dis]:'')),el('p','Los colores de los semáforos son simulados: no hay datos públicos de su estado real. Toca uno para ver el ciclo de su cruce.'+' Cruces: Ayuntamiento de Madrid, noviembre de 2026.'));if(O.length){const A=dis?O.filter(o=>o.d==dis):O,q=A.filter(o=>o.paso).length;f.append(el('p',`El mapa enseña también ${cuenta(A.length-q,q)} de OpenStreetMap: un cruce suele tener varios.`))}return}
+ if(sel.suelto){f.append(top(sel.paso?'Paso de peatones con semáforo':'Semáforo',()=>{sel=null;info();dirty=true}),el('p',`Punto de OpenStreetMap. ${sel.cerca?`El cruce municipal más próximo es ${nice(sel.cerca.name)}, a ${Math.round(Math.hypot(sel.x-sel.cerca.x,sel.y-sel.cerca.y))} metros.`:''}`));const w=el('div',null,'ph'),p=plan(plano(sel)),l=luz('Vehículos',sel.eje?[['r',p.g+5],['v',p.b],['a',3],['r',p.c-p.g-8-p.b]]:[['v',p.g],['a',3],['r',p.c-p.g-3]],p.c);w.append(l.d);live=[[sel.eje?'b':'a',l]];live.c=p.c;f.append(w,el('p','Color y tiempo simulados, no son el estado real.'));tick();return}
  f.append(top(nice(sel.name),()=>{sel=null;info();dirty=true}),el('p',`${D[sel.d]}, cruce ${sel.id}. `+(sel.date.endsWith('1900')?'Sin fecha de instalación fiable.':'Instalado el '+sel.date+'.')+(sel.con?.some(Boolean)?` En OpenStreetMap: ${cuenta(...sel.con)}.`:'')));
  if(bad.has(sel)){f.append(dato(ico('ave'),'Avería real',bad.get(sel),'aviso'));return}
  if(nocom.has(sel))f.append(dato(ico('com'),'Sin conexión con el centro de control',null,'aviso'));
@@ -256,7 +270,7 @@ function info(){const f=$('info');f.replaceChildren();live=null;document.body.cl
  live.c=p.c;tick()}
 function reparto(n){const[u,w]=n.car||[],k=[u,w].filter(Boolean),h=SRC.tra?.fecha?.match(/ (\d+:\d+)/)?.[1],t=k.map(q=>`${q.calle} al ${Math.round(q.y*100)} % de su capacidad`).join(' y ');
  return!k.length?'Verde con un reparto fijo'+(tra?': no hay medidores que sirvan en sus calles.':'.'):k.length>1?`Verde repartido según el tráfico${h?' de las '+h:''}: ${t}.`:`Verde ajustado solo con ${n.ped?'el tráfico de la calle':'una de las calles'}${h?' a las '+h:''}: ${t}.`}
-function tick(){if(!live||!sel)return;if(plan(sel).c!=live.c)return info();const o=phase(sel,Date.now());for(const[k,l]of live)l.pon(...o[k],o.t/o.p.c)}
+function tick(){if(!live||!sel)return;const n=sel.suelto?plano(sel):sel;if(plan(n).c!=live.c)return info();const o=phase(n,Date.now());for(const[k,l]of live)l.pon(...o[k],o.t/o.p.c)}
 
 /* Datos reales. Los XML usan otro código (distrito + número), así que se casa por distrito y nombre completo o, si no, por calles */
 const SRC={},hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -315,7 +329,7 @@ const mo=new MutationObserver(colors);mo.observe(document.documentElement,{attri
  N=csv(a).map(([id,d,name,date,lo,la])=>{const s=split(name),ped=isP.test(name)||s.length<2,x=px(+lo),y=py(+la);return{id,d:+d,name,date,x,y,ped,pl:plain(name),keys:s.map(key),s1:nice(s[0]||'Vehículos'),s2:ped?'Peatones':nice(s.slice(1).join(' / ')),off:(hash(key(s[0]||id))%120)+(x+y)/13.9}});
  csv(b).forEach(addRoad);S.sort((p,q)=>p.c-q.c||q.len-p.len);
  $('msg').remove();colors();info();size();fit();document.fonts?.ready.then(()=>{S.forEach(s=>s.w=0);view='';dirty=true});
- let last=0;(function loop(t){if(dirty){dirty=false;draw()}if(live&&t-last>250){last=t;tick()}requestAnimationFrame(loop)})(0);
+ let last=0,pint=0;(function loop(t){if(dirty||t-pint>500){dirty=false;pint=t||0;draw()}if(live&&t-last>250){last=t;tick()}requestAnimationFrame(loop)})(0);
  ubica(false);
  fetch('puntos-madrid.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{puntos(t);if(!sel||!sel.suelto)info()}).catch(()=>console.warn('Sin los puntos de OpenStreetMap: solo se ven los cruces'));
  await server()}catch(e){$('msg').textContent='No se ha podido cargar el mapa. Recarga la página.';console.error(e)}})();

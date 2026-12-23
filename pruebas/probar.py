@@ -139,7 +139,13 @@ try:
             for _ in range(5): g.keyboard.press("ArrowRight")
             g.wait_for_timeout(200); Q = g.evaluate("semaforos.puntos()"); o = next((o for o in Q if solo(o, Q)), None)
         if o: g.mouse.click(caja["x"] + o["x"], caja["y"] + o["y"]); g.wait_for_timeout(300)
-        comprueba("Madrid: un semáforo sin cruce oficial cerca también se puede tocar", o and "Punto de OpenStreetMap" in g.inner_text("#info"))
+        porcruce = {}
+        for k in q:
+            if k.get("cruce"): porcruce.setdefault(k["cruce"], {}).setdefault(k["eje"], set()).add(k["fase"])
+        comprueba("Madrid: cada punto tiene color y los de una calle van a la vez", all(k["fase"] in "rav" for k in q) and all(len(f) == 1 for e in porcruce.values() for f in e.values()))
+        comprueba("Madrid: nunca hay verde en las dos calles de un cruce", sum(len(e) == 2 for e in porcruce.values()) > 800 and not any(len(e) == 2 and "r" not in e[0] | e[1] for e in porcruce.values()))
+        comprueba("Madrid: la leyenda plegada dice que el color es simulado", not g.is_visible("#leyc") and "color simulado" in g.inner_text("#leyt"))
+        comprueba("Madrid: un semáforo sin cruce oficial cerca también se puede tocar", o and "Punto de OpenStreetMap" in g.inner_text("#info") and "simulados" in g.inner_text("#info"))
         g = abre("/", 390, "dark", servidor=False); busca(g, "velazquez goya")
         comprueba("Madrid sin servidor: ciclo simulado", "Ciclo simulado" in g.inner_text("#info"))
         g.screenshot(path=CAP/"madrid-artefacto.png")
