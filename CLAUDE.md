@@ -33,6 +33,7 @@ Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TE
 - Color con sentido: rojo, ámbar y verde solo para la fase; azules, naranja y rojo para el tráfico. Los controles son neutros (`--field`, `--press`), sin bordes; lo que flota sobre el mapa lleva `--lift`.
 - `luz()` dibuja la cabeza del semáforo (dos focos para peatones) y su ciclo; `fila()`, las listas; `ico()`, los iconos del `<svg>` del principio. Averiado, sin conexión y semáforo usan el mismo símbolo en el mapa, la leyenda y el pie.
 - El mapa base es siempre blanco o casi negro, también en España: `base()` pasa las teselas a gris y en oscuro las invierte, con modos de mezcla y no con `ctx.filter`, que no va en todos los Safari.
+- `ubica()` centra el mapa en el usuario al abrir (si da permiso y no ha movido ya el mapa) y con el botón `#yo`; si está fuera de la zona, lo dice y no se mueve. Su punto es morado (`--yo`) para no confundirse con tráfico ni fases. Solo va con HTTPS o en localhost.
 - Al abrir una ficha desde una lista el foco va a su título (`foco()`), y al cerrarla, al mapa. Controles de 44 px como mínimo.
 
 ## Cómo funciona

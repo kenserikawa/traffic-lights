@@ -5,7 +5,7 @@
 <meta name="claude:search" content="Mapa interactivo de los semáforos de España: 102.903 puntos de OpenStreetMap en 1.183 municipios e inventarios oficiales de 12 territorios, como Barcelona, València o Zaragoza. Se busca cualquier municipio, se filtra por comunidad y al acercarse cada punto muestra un ciclo de colores simulado. Mapa de puntos sobre el contorno de las provincias, en claro u oscuro.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#fff,#0e100f);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#fff,#3a3f3c);--edge:light-dark(#c3c6be,#0c0d0c);--fast:light-dark(#b9c6d4,#4d5a68);--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--o:light-dark(#d8590a,#ff8a3c);--land:light-dark(#fff,#1b1d1c);--sea:light-dark(#e6e7e5,#0a0b0a);--off:light-dark(#191b1a,#fff);--inv:light-dark(#000,#fff);--alza:light-dark(#000,#0e100f);--field:light-dark(#eff1ee,#2a2d2b);--press:light-dark(#e2e5e0,#363a37);--hair:light-dark(#191b1a1f,#ffffff1f);--lift:0 0 0 1px light-dark(#191b1a14,#ffffff24),0 2px 8px light-dark(#191b1a24,#0008);--rad:8px;--caja:#111312;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1f1e);--map:light-dark(#fff,#0e100f);--ink:light-dark(#191b1a,#f2f3ef);--soft:light-dark(#5a5e5b,#a9aea9);--line:light-dark(#cfd1cb,#3a3e3b);--road:light-dark(#fff,#3a3f3c);--edge:light-dark(#c3c6be,#0c0d0c);--fast:light-dark(#b9c6d4,#4d5a68);--yo:light-dark(#7a2bd6,#b98aff);--v:light-dark(#0b9a4a,#2fd074);--a:light-dark(#e79a00,#ffc02e);--r:light-dark(#d9281e,#ff5a4d);--o:light-dark(#d8590a,#ff8a3c);--land:light-dark(#fff,#1b1d1c);--sea:light-dark(#e6e7e5,#0a0b0a);--off:light-dark(#191b1a,#fff);--inv:light-dark(#000,#fff);--alza:light-dark(#000,#0e100f);--field:light-dark(#eff1ee,#2a2d2b);--press:light-dark(#e2e5e0,#363a37);--hair:light-dark(#191b1a1f,#ffffff1f);--lift:0 0 0 1px light-dark(#191b1a14,#ffffff24),0 2px 8px light-dark(#191b1a24,#0008);--rad:8px;--caja:#111312;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -42,7 +42,7 @@ h1{font-size:18px;line-height:1.2;font-weight:800;margin:0;flex:none}
 .fila span{color:var(--soft);font-weight:400;font-size:14px;flex:none;max-width:45%;text-align:right;font-variant-numeric:tabular-nums}
 #hits .fila:focus-visible{outline-offset:-3px}
 </style>
-<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<svg hidden><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-yo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 <header><div class="tit"><h1>Semáforos de España</h1><span class="sel"><select id="com" aria-label="Comunidad autónoma"><option value="">Comunidades</option></select></span></div>
 <div class="tools"><svg class="ic" aria-hidden="true"><use href="#i-lupa"/></svg><input id="q" type="search" placeholder="Busca un municipio" aria-label="Busca un municipio" autocomplete="off" enterkeyhint="search"><div id="hits" hidden></div></div></header>
 <style>
@@ -54,13 +54,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 .zoom button:active{background:var(--press)}.zoom button:focus-visible{outline-offset:-3px}
 @media(hover:hover){.zoom button:hover{background:var(--field)}}
 #osm{position:absolute;right:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 8px;border-top-left-radius:var(--rad)}#osm a{color:inherit}
+#pos{position:absolute;left:12px;right:12px;bottom:32px;margin:0 auto;width:fit-content;max-width:36ch;padding:10px 14px;border-radius:var(--rad);background:var(--bg);box-shadow:var(--lift);font-size:14px;font-weight:600;line-height:1.35;text-wrap:balance;pointer-events:none}#pos:empty{display:none}
 #msg{position:absolute;inset:auto 16px 40px;margin:0;text-align:center;font-weight:600}
 .modo{position:absolute;left:12px;top:12px;max-width:calc(100% - 80px);border-radius:var(--rad);box-shadow:var(--lift)}.modo select{background:var(--bg)}
 </style>
 <main><canvas id="map" tabindex="0" role="img" aria-label="Mapa de los semáforos de España. Usa el buscador para llegar a un municipio."></canvas>
 <span class="sel modo"><select id="modo" aria-label="Qué puntos se ven"><option value="osm">Todo el país</option></select></span>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, IGN</div>
-<div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="zr" aria-label="Ver todo el país" title="Ver todo el país"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
+<div class="zoom"><div><button id="zi" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button><button id="zo" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-menos"/></svg></button></div><div><button id="yo" aria-label="Ir a mi ubicación" title="Ir a mi ubicación"><svg class="ic" aria-hidden="true"><use href="#i-yo"/></svg></button><button id="zr" aria-label="Ver todo el país" title="Ver todo el país"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></button></div></div>
+<p id="pos" role="status"></p>
 <p id="msg" role="status">Cargando los semáforos de España…</p></main>
 <style>
 footer{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:52vh;overflow:auto;z-index:2;background:var(--bg);box-shadow:0 -1px var(--hair);overscroll-behavior:contain}
@@ -106,7 +108,7 @@ function csv(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){con
 const rad=()=>Math.max(2,Math.min(8,1.2+z*24)),near=()=>z>=.05;
 /* Simulación: ciclo de 90 s; los puntos a menos de 30 m comparten ciclo y se reparten en dos sentidos */
 function phase(i,ms){const t=((ms/1e3+F0[i]+(K0[i]&1)*45)%90);return t<40?['v',40-t]:t<43?['a',43-t]:['r',90-t]}
-function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line','inv','alza']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
+function colors(){const e=document.createElement('i');document.body.append(e);for(const k of['v','a','r','road','edge','fast','ink','soft','map','land','sea','line','inv','alza','yo']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove();view='';dirty=true}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),a=X+W/2/z,b=Y+H/2/z,first=!W;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(Mu.length&&(first||!touched))home();else{X=a-W/2/z;Y=b-H/2/z}dirty=true}
 function box(x0,y0,x1,y1,max=.35){z=Math.min(max,(W-32)/Math.max(1,x1-x0),(H-70)/Math.max(1,y1-y0));X=(x0+x1)/2-W/2/z;Y=(y0+y1)/2-(H+20)/2/z;dirty=true}
 function home(){if(lay!='osm')return boxOf(0,PX.length);const L=G.filter(g=>com?g.m.c==com:g.m.c!='Canarias');if(L.length)box(Math.min(...L.map(g=>g.b[0])),Math.min(...L.map(g=>g.b[1])),Math.max(...L.map(g=>g.b[2])),Math.max(...L.map(g=>g.b[3])),.1)}
@@ -125,6 +127,7 @@ function draw(){const now=Date.now();cx.clearRect(0,0,W,H);look();const mad=road
  if(tiles&&z>.002)base();else{land();if(mad&&z>.012)streets()}
  if(!near()&&vis.length>400){if(z>.012&&vis.length<4e4){cx.fillStyle=C.r;cx.beginPath();for(const i of vis){const x=(PX[i]-X)*z,y=(PY[i]-Y)*z;cx.moveTo(x+1.8,y);cx.arc(x,y,1.8,0,7)}cx.fill()}else far();towns()}else{const r=near()?rad():2.5,Q={};for(let h=0;h<4;h++)for(const c of'var')Q[c+h]=[];for(const i of vis)Q[phase(i,now)[0]+i%4].push(i);for(const k in Q){cx.beginPath();for(const i of Q[k]){const x=(PX[i]-X)*z,y=(PY[i]-Y)*z;cx.moveTo(x+r,y);cx.arc(x,y,r,0,7)}if(z>.05){cx.strokeStyle=C.land;cx.lineWidth=2;cx.stroke()}cx.fillStyle=C[k[0]];cx.fill()}if(z<.06)towns()}
  if(sel>=0){cx.strokeStyle=C.ink;cx.lineWidth=3;cx.beginPath();cx.arc((PX[sel]-X)*z,(PY[sel]-Y)*z,rad()+6,0,7);cx.stroke()}
+ marca();
  if(!roads&&!tiles&&z>.012&&X+W/z>px(-3.9)&&X<px(-3.5)&&Y+H/z>py(40.65)&&Y<py(40.3)){roads=1;get('viario-madrid.csv').then(t=>{csv(t).forEach(addRoad);S.sort((p,q)=>p.c-q.c||q.len-p.len);roads=2;view='';dirty=true}).catch(()=>{})}}
 /* Mapa base: teselas de OpenStreetMap, solo las visibles */
 const T=new Map();
@@ -196,6 +199,16 @@ $('q').onfocus=()=>{if($('q').value)$('hits').hidden=false};
 // flechas para recorrer los resultados y Entrar para abrir el primero
 $('q').parentElement.addEventListener('keydown',e=>{const B=[...$('hits').querySelectorAll('button')],i=B.indexOf(document.activeElement);if($('hits').hidden||!B.length)return;if(e.key=='Enter'&&i<0)B[0].click();else if(e.key=='ArrowDown')B[Math.min(i+1,B.length-1)].focus();else if(e.key=='ArrowUp')(i>0?B[i-1]:$('q')).focus();else return;e.preventDefault()});
 addEventListener('keydown',e=>{if(e.key=='Escape')$('hits').hidden=true});
+
+/* Posición del usuario: se pide al abrir y con el botón. No se guarda ni se envía */
+let yo=null,avT=0;
+function avisa(t){const p=$('pos');clearTimeout(avT);p.textContent=t;if(t)avT=setTimeout(()=>p.textContent='',6000)}
+function ubica(boton){if(!navigator.geolocation){if(boton)avisa('Este navegador no da la ubicación.');return}
+ if(boton)avisa('Buscando tu posición…');navigator.geolocation.getCurrentPosition(({coords:c})=>{const p={x:px(c.longitude),y:py(c.latitude),r:c.accuracy||0};
+  if(!Mu.some(m=>m.x!=null&&Math.hypot(m.x-p.x,m.y-p.y)<4e4)){avisa('Estás fuera de España.');return}
+  yo=p;dirty=true;avisa('');if(!boton&&touched)return;sel=-1;mun=null;info();touched=true;z=Math.min(.28,W/2.4/Math.max(1,p.r));size();X=p.x-W/2/z;Y=p.y-H/2/z;dirty=true},e=>{if(boton)avisa(e.code==1?'No hay permiso para usar tu ubicación. Actívalo en los ajustes del navegador.':'No se ha podido encontrar tu posición. Prueba otra vez.')},{enableHighAccuracy:true,timeout:15000,maximumAge:boton?0:60000})}
+function marca(){if(!yo)return;const x=(yo.x-X)*z,y=(yo.y-Y)*z;cx.fillStyle=C.yo;if(yo.r*z>14){cx.globalAlpha=.14;cx.beginPath();cx.arc(x,y,yo.r*z,0,7);cx.fill();cx.globalAlpha=1}cx.beginPath();cx.arc(x,y,8,0,7);cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();cx.fill()}
+$('yo').onclick=()=>ubica(true);
 const P=new Map();let moved=0,pd=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.onpointerdown=e=>{$('hits').hidden=true;try{cv.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,at(e));if(P.size==1)moved=0;pd=0};
 cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e);if(P.size==1){X-=(n[0]-o[0])/z;Y-=(n[1]-o[1])/z;moved+=Math.hypot(n[0]-o[0],n[1]-o[1])}P.set(e.pointerId,n);if(P.size==2){moved=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}if(moved>6)touched=true;dirty=true};
@@ -219,6 +232,7 @@ const line=g=>{const v=g.split(' ').map(Number),p=[];let a=0,b=0;for(let i=0;i<v
  for(const o of co){if(o.u)continue;o.u=1;let r=[...o.p];for(;;){const k=r.at(-1).join();if(k==r[0].join()&&r.length>2)break;const n=E.get(k)?.find(q=>!q.u);if(!n)break;n.u=1;r=r.concat((n.p[0].join()==k?n.p:[...n.p].reverse()).slice(1))}r.forEach(([x,y],i)=>i?landP.lineTo(x,y):landP.moveTo(x,y));landP.closePath()}
  [...new Set(Mu.map(m=>m.c))].sort((a,b)=>a.localeCompare(b,'es')).forEach(c=>{const o=el('option',c);o.value=c;$('com').append(o)});
  $('msg').remove();colors();info();size();home();document.fonts?.ready.then(()=>{Mu.forEach(m=>delete m.w);S.forEach(s=>s.w=0);view='';dirty=true});
+ ubica(false);
  let last=0;(function loop(t){if(dirty||(near()||vis.length<=400)&&t-last>500){dirty=false;last=t||0;draw();tick()}requestAnimationFrame(loop)})(0);
  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok){const c=await r.json();if(c.servidor){tiles=c.teselas||'';madrid=c.madrid||'/';info();dirty=true}}}catch{}
 }catch(e){$('msg').textContent='No se ha podido cargar el mapa. Recarga la página.';console.error(e)}})();

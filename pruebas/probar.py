@@ -163,12 +163,28 @@ try:
             g.select_option("#modo", k); g.wait_for_timeout(300)
             comprueba(f"España: {k} {'avisa' if dudosa else 'no avisa'} de licencia sin confirmar", ("Licencia sin confirmar" in g.inner_text("#info")) == dudosa)
 
+        # geolocalización: Puerta del Sol, Valladolid y fuera de los mapas
+        def desde(ruta, lat, lon, permiso=True):
+            c = nav.new_context(viewport={"width": 390, "height": 760}, geolocation={"latitude": lat, "longitude": lon, "accuracy": 20}, permissions=["geolocation"] if permiso else [])
+            g = c.new_page(); g.on("pageerror", lambda e: comprueba(f"error de JavaScript con ubicación: {e}", False))
+            g.route("**/fonts.g*/**", lambda r: r.abort()); g.route("**/config.json", lambda r: r.fulfill(status=404))
+            g.goto(U + ruta); g.wait_for_selector("#msg", state="detached"); g.wait_for_timeout(1000); return g
+        # proporción de píxeles morados en el centro del mapa
+        MORADO = """()=>{const c=document.getElementById('map'),k=c.width/c.clientWidth,d=c.getContext('2d').getImageData(c.width/2-5*k,c.height/2-5*k,10*k,10*k).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>100&&d[i+2]>190&&d[i+1]<150)n++;return n/(d.length/4)}"""
+        for ruta, nombre, lat, lon in (("/", "Madrid", 40.4169, -3.7035), ("/espana", "España", 41.6523, -4.7245)):
+            g = desde(ruta, lat, lon); comprueba(f"{nombre}: se abre centrado en el usuario", g.evaluate(MORADO) > .9)
+            g.click("#zr"); g.wait_for_timeout(200); antes = g.evaluate(MORADO); g.click("#yo"); g.wait_for_timeout(500)
+            comprueba(f"{nombre}: el botón vuelve a la ubicación", antes < .9 and g.evaluate(MORADO) > .9)
+            g = desde(ruta, 48.85, 2.35); comprueba(f"{nombre}: desde fuera avisa y no se mueve", "fuera" in g.inner_text("#pos") and g.evaluate(MORADO) == 0)
+            g = desde(ruta, lat, lon, False); mudo = g.inner_text("#pos") == ""; g.click("#yo"); g.wait_for_timeout(300)
+            comprueba(f"{nombre}: sin permiso solo avisa al pulsar el botón", mudo and "permiso" in g.inner_text("#pos"))
+
         # el mapa base no lleva color: teselas azules de prueba, y se mide la captura (los puntos sí son de color)
         AZUL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYdfkDAASYAm4/MewZAAAAAElFTkSuQmCC")
         for tema in ("light", "dark"):
             g = abre("/espana", 390, tema); g.route("**/tile.openstreetmap.org/**", lambda r: r.fulfill(body=AZUL, content_type="image/png"))
             busca(g, "valladolid"); g.wait_for_timeout(600)
-            color, luz = g.evaluate("""async b=>{const i=new Image();i.src='data:image/png;base64,'+b;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0,l=[];for(let k=0;k<d.length;k+=4){const p=[d[k],d[k+1],d[k+2]];if(p[2]-p[0]>25)n++;l.push(p[1])}l.sort((a,b)=>a-b);return[n/l.length,l[l.length>>1]]}""", base64.b64encode(g.locator("main").screenshot()).decode())
+            color, luz = g.evaluate("""async b=>{const i=new Image();i.src='data:image/png;base64,'+b;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0,l=[];for(let k=0;k<d.length;k+=4){const p=[d[k],d[k+1],d[k+2]];if(p[2]-p[0]>25&&p[2]>=p[1])n++;l.push(p[1])}l.sort((a,b)=>a-b);return[n/l.length,l[l.length>>1]]}""", base64.b64encode(g.locator("main").screenshot()).decode())
             comprueba(f"España, tema {tema}: mapa base sin color ({color:.3f}) y {'claro' if tema == 'light' else 'oscuro'} ({luz})", color < .02 and (luz > 180 if tema == "light" else luz < 90))
 
         # GitHub Pages: sitio estático en una subcarpeta y XML directos del Ayuntamiento (aquí, muestras)
