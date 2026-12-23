@@ -20,6 +20,8 @@ with open(RAIZ/"fuentes/cruces_11-2026.csv", encoding="utf-8-sig") as f:
 
 NOMBRE = next(k for k in filas[0] if "VELAZQUEZ - GOYA" in {re.sub(r"\s+", " ", (f[k] or "").strip()) for f in filas})
 
+with open(RAIZ/"web/cruces.csv", encoding="utf-8") as f: CRUCES = sum(1 for _ in csv.DictReader(f))
+
 # XML reales del Ayuntamiento (ver CLAUDE.md) y un fichero de averías con todos los cruces, con el nombre a 60 caracteres como el real
 MUESTRAS = RAIZ / "pruebas/muestras"
 real = lambda n: (MUESTRAS/n).read_text(encoding="utf-8-sig")
@@ -66,7 +68,7 @@ try:
             comprueba(f"Tráfico, tema {tema}: sin medidor no se confunde con fluido", frio(c[4]) and sum(abs(a - b) for a, b in zip(c[4], c[0])) > 100)
         comprueba("Madrid: no pide teselas", not teselas)
         g = abre("/", 390); pie = g.inner_text("footer")
-        comprueba("Madrid: 2.512 cruces", "2.512 cruces" in pie)
+        comprueba("Madrid: recuento de cruces", f"{CRUCES:,} cruces".replace(",", ".") in pie)
         comprueba("Madrid: 2 averías, 1 sin situar", "Averías: 2" in pie and "INVENTADA" in pie)
         comprueba("Madrid: 1 cruce sin conexión", "Sin conexión: 1" in pie)
         comprueba("Madrid: tráfico cargado", "1.116 medidores" in pie)
@@ -113,7 +115,7 @@ try:
         g = abre("/", 390, xml={"estado": real("EstadosCruces-vacio.xml"), "nocom": real("CrucesNoComunican-vacio.xml")}); pie = g.text_content("#inc")
         comprueba("Madrid, XML reales vacíos: sin incidencias", "Averías: ninguna" in pie and "Sin conexión: ninguna" in pie)
         g = abre("/", 390, xml={"estado": todos})
-        comprueba("Madrid: cada cruce se empareja consigo mismo", g.evaluate("document.querySelectorAll('#inc details')[0].querySelectorAll('button').length") == 2512)
+        comprueba("Madrid: cada cruce se empareja consigo mismo", g.evaluate("document.querySelectorAll('#inc details')[0].querySelectorAll('button').length") == CRUCES)
         g = abre("/", 390, servidor=False)
         comprueba("Madrid sin tráfico: nada coloreado y se dice", g.evaluate(TRAMOS)["tramos"] == [] and "Sin datos de tráfico" in g.inner_text("#ley"))
         g.set_input_files("#file", {"name": "descarga.xml", "mimeType": "text/xml", "buffer": real("CrucesNoComunican.xml").encode()}); g.wait_for_timeout(500)

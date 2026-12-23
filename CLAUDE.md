@@ -31,6 +31,7 @@ Variables de `servidor.py`: `PUERTO`, `HOST` (por defecto solo este equipo), `TE
 
 - Proyección Mercator escalada para que una unidad sea un metro en Madrid; `z` son píxeles por metro. `px(lon)` y `py(lat)` convierten.
 - La página pide `config.json`. Si responde `{"servidor": true}`, España usa teselas y Madrid relee los XML cada 5 minutos. Si da 404, funciona como artefacto: viario propio y carga manual de XML.
+- Actualización diaria: `.github/workflows/actualizar.yml` ejecuta `scripts/actualizar_cruces.py`, que regenera `web/cruces.csv` y cambia el mes y el recuento en `web/index.html`; si cambias esos textos, ajusta `textos()`. El CSV original no está en git, y las pruebas necesitan `fuentes/cruces_11-2026.csv`.
 - GitHub Pages: `scripts/preparar_pages.py` genera el sitio y un `config.json` con `datos` (direcciones de los XML, que admiten CORS) y `madrid` (enlace desde España). Las rutas deben ser relativas: la web cuelga de `/traffic-lights/`.
 - `DUDOSA` en `web/espana.html`: inventarios con licencia sin confirmar; la ficha lo avisa. Quita uno solo si se confirma su licencia, y actualiza también el README.
 - `trazado` en los CSV: enteros en grados × 1e5, longitud y latitud alternas; el primer par es absoluto y el resto, diferencias.

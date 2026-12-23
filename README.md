@@ -30,7 +30,7 @@ Claude Code lee `CLAUDE.md` al arrancar: ahí están la estructura, las reglas, 
 
 | Fichero en `fuentes/` | Origen | Licencia |
 |---|---|---|
-| `cruces_11-2026.csv` | Ayuntamiento de Madrid, cruces semaforizados | CC BY 4.0, según el Excel |
+| `cruces_MM-AAAA.csv` (no está en git; lo descarga `scripts/actualizar_cruces.py`) | Ayuntamiento de Madrid, [cruces semaforizados](https://datos.madrid.es/dataset/300275-0-cruces-semaforizados/downloads) | CC BY 4.0, según el Excel |
 | `Semaforos-Espana-auditado.xlsx` | Recopilación de Instict, 23/12/2026; cada fuente en su hoja «Fuentes» | OpenStreetMap: ODbL. Resto: la de cada fuente |
 | `madrid.graphml.gz` | Calles de OpenStreetMap, vía github.com/jaimetuesta/madrid-gps-routing (commit 87f517b) | Datos: ODbL. El repositorio no declara licencia propia; no se incluye su código |
 | `es-atlas-municipios.json` | Límites del IGN, paquete npm es-atlas 0.6.0 | MIT, en `es-atlas-LICENSE` |
@@ -40,3 +40,5 @@ Claude Code lee `CLAUDE.md` al arrancar: ahí están la estructura, las reglas, 
 ## GitHub Pages
 
 Cada push a `master` publica la web (`.github/workflows/pages.yml`). `scripts/preparar_pages.py` genera la versión estática, y el navegador lee los XML directamente del Ayuntamiento, sin `servidor.py`.
+
+Cada día, `.github/workflows/actualizar.yml` descarga los cruces de Madrid y los comprueba; si han cambiado (el Ayuntamiento los renueva cada mes), los guarda y vuelve a publicar. Si los datos no cuadran, falla y la web se queda como estaba. El resto de los datos no se actualiza solo.

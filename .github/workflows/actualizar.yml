@@ -1,0 +1,33 @@
+name: Actualizar cruces de Madrid
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # cada día; el Ayuntamiento los renueva una vez al mes, sin día fijo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/actualizar_cruces.py
+      - name: Guardar y publicar si hay cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add web/cruces.csv web/index.html
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualizar cruces de Madrid"
+          git push
+          # Un push hecho con este token no lanza pages.yml: hay que pedirlo
+          gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
